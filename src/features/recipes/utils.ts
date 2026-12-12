@@ -43,6 +43,8 @@ export function toRecipe(raw: MealDetailRaw): Recipe {
 
   return {
     id: raw.idMeal,
+    tip: raw.strTip?.trim() || undefined,
+    nutrition: hasNutrition ? nutrition : undefined,
     title: raw.strMeal,
     thumb: raw.strMealThumb,
     instructions: splitInstructions(raw.strInstructions),

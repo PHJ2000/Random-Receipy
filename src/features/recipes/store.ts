@@ -1,116 +1,49 @@
 import { create } from 'zustand'
-import { filterByIngredients, lookupById } from './api'
-import { toRecipe } from './utils'
-import type { Recipe } from './types'
+import { blankBook, verifyBook, type Book } from './kitchen'
 
-type Status = 'idle' | 'loadingList' | 'success' | 'empty' | 'error'
-
-type State = {
-  status: Status
-  lastIngredients: string[]
-  recipe: Recipe | null
-  error: string | null
-  search: (input: string) => Promise<void>
-  reroll: () => Promise<void>
+export const storageKey = 'random-receipy:book:v1'
+type Kitchen = {
+  book: Book
+  warning: string
+  update: (book: Book) => void
+  restore: (book: Book) => void
 }
-
-function parseInput(input: string): string[] {
-  return input
-    .split(',')
-    .map((item) => item.trim().toLowerCase())
-    .filter(Boolean)
-}
-
-function pickRandom<T>(items: T[]): T {
-  return items[Math.floor(Math.random() * items.length)]
-}
-
-function isAbortError(error: unknown): boolean {
-  return error instanceof Error && error.name === 'AbortError'
-}
-
-const KOREAN_SERVICE_KEY = import.meta.env.VITE_KOREAN_RECIPES_SERVICE_KEY
-
-export const useRecipeStore = create<State>((set, get) => {
-  let searchController: AbortController | null = null
-
-  async function fetchRecipe(ingredients: string[]): Promise<void> {
-    searchController?.abort()
-    searchController = new AbortController()
-    set({ status: 'loadingList', error: null, recipe: null })
-
-    try {
-      const list = await filterByIngredients(ingredients, listController.signal)
-
-      if (!list || list.length === 0) {
-        set({ status: 'empty', recipe: null })
-        return
-      }
-
-      const selected = pickRandom(details)
-      set({ status: 'success', recipe: toRecipe(selected) })
-    } finally {
-      searchController = null
+function read() {
+  try {
+    const raw = localStorage.getItem(storageKey)
+    return { book: raw === null ? blankBook() : verifyBook(JSON.parse(raw)), warning: '' }
+  } catch {
+    // Do not overwrite a corrupt book or a newer schema on first render.
+    return {
+      book: blankBook(),
+      warning: '저장소를 읽을 수 없어 임시로 사용 중이에요. 작업 후 백업을 내려받으세요.',
     }
   }
+}
 
-  async function tryFetchKoreanRecipe(
-    ingredients: string[],
-    signal: AbortSignal,
-  ): Promise<Recipe | null> {
-    if (!KOREAN_SERVICE_KEY) {
-      return null
-    }
-
-
-      if (isAbortError(error)) {
-        throw error
-      }
-      return null
-
-  }
-
-  function handleError(error: unknown) {
-    if (isAbortError(error)) {
-      return
-    }
-    const message =
-      error instanceof Error ? error.message : '오프라인이거나 서버 응답이 없어요. 잠시 후 다시 시도해주세요.'
-    set({ status: 'error', error: message, recipe: null })
-  }
-
-  return {
-    status: 'idle',
-    lastIngredients: [],
-    recipe: null,
-    error: null,
-
-    async search(input) {
-      const ingredients = parseInput(input)
-
-      if (ingredients.length === 0) {
-        set({ status: 'error', error: '재료를 한 개 이상 입력하세요.', recipe: null })
-        return
-      }
-
-      set({ lastIngredients: ingredients })
-
+export const useKitchen = create<Kitchen>((set, get) => {
+  function write(book: Book, replace = false) {
+    let warning = get().warning
+    if (!warning || replace) {
       try {
-        await fetchRecipe(ingredients)
-      } catch (error) {
-        handleError(error)
+        const encoded = JSON.stringify(book)
+        if (encoded.length > 1000000) throw Error('저장 한도')
+        localStorage.setItem(storageKey, encoded)
+        warning = ''
+      } catch {
+        warning = '저장 공간이 부족하거나 차단됐어요. 창을 닫기 전에 백업을 내려받으세요.'
       }
-    },
-
-    async reroll() {
-      const ingredients = get().lastIngredients
-      if (ingredients.length === 0) return
-
-      try {
-        await fetchRecipe(ingredients)
-      } catch (error) {
-        handleError(error)
-      }
-    },
+    }
+    set({ book, warning })
   }
+  return { ...read(), update: (book) => write(book), restore: (book) => write(book, true) }
 })
+
+export function watchBook() {
+  function sync(e: StorageEvent) {
+    if ((e.key === storageKey || e.key === null) && !useKitchen.getState().warning)
+      useKitchen.setState(read())
+  }
+  window.addEventListener('storage', sync)
+  return () => window.removeEventListener('storage', sync)
+}

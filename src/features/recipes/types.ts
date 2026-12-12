@@ -16,7 +16,7 @@ export type MealDetailRaw = {
   strSource: string | null
   strYoutube: string | null
   strTip?: string | null
-  [key: string]: string | null
+  [key: string]: string | null | undefined
 }
 
 export type LookupResponse = {
@@ -45,4 +45,6 @@ export type Recipe = {
   ingredients: Ingredient[]
   sourceUrl?: string
   youtubeUrl?: string
+  tip?: string
+  nutrition?: NutritionInfo
 }

@@ -1,46 +1,76 @@
-import type { FormEvent, RefObject } from 'react'
+import { Dices, Plus, Search, X } from 'lucide-react'
+import { parseIngredients } from '@/features/recipes/kitchen'
+import { Feast } from './DishArt'
 
-type IngredientInputProps = {
+type Props = {
   value: string
-  onChange: (value: string) => void
-  onSubmit: (value: string) => void
-  isLoading?: boolean
-  inputRef?: RefObject<HTMLInputElement | null>
+  onChange: (input: string) => void
+  onSearch: (input: string) => void
+  onPick: () => void
 }
+const suggested = ['달걀', '김치', '두부', '밥', '감자', '양파']
 
-export function IngredientInput({ value, onChange, onSubmit, isLoading, inputRef }: IngredientInputProps) {
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault()
-    onSubmit(value)
-  }
-
+export function IngredientInput({ value, onChange, onSearch, onPick }: Props) {
+  const words = parseIngredients(value)
   return (
-    <form onSubmit={handleSubmit} className="space-y-3" aria-label="재료 검색 폼">
-      <div className="space-y-2">
-        <label htmlFor="ingredients" className="block text-sm font-medium text-slate-700">
-          냉장고에 있는 재료를 입력해 주세요
-        </label>
-        <input
-          ref={inputRef}
-          id="ingredients"
-          name="ingredients"
-          value={value}
-          onChange={(event) => onChange(event.target.value)}
-          placeholder="예) egg, tomato, onion"
-          className="w-full rounded-2xl border border-orange-200 bg-white/80 px-4 py-3 text-base shadow-sm outline-none transition focus:border-brand focus:ring-2 focus:ring-brand/30"
-          autoComplete="off"
-          autoCapitalize="none"
-          spellCheck={false}
-          disabled={isLoading}
-          aria-disabled={isLoading}
-        />
+    <section className="hero">
+      <div className="hero-copy">
+        <p className="kicker">
+          <span /> 냉장고 속 재료로 만드는 집밥
+        </p>
+        <h1>
+          오늘은 뭘 해 먹을까<span>?</span>
+        </h1>
+        <p>재료를 쉼표로 구분하면 모두 들어가는 요리를 찾아요.</p>
+        <form
+          className="finder"
+          onSubmit={(e) => {
+            e.preventDefault()
+            onSearch(value)
+          }}
+        >
+          <div className="search-wrap">
+            <Search size={21} aria-hidden="true" />
+            <input
+              type="search"
+              name="ingredients"
+              aria-label="재료 검색"
+              maxLength={160}
+              placeholder="예) 달걀, 양파"
+              autoComplete="off"
+              value={value}
+              onChange={(e) => onChange(e.currentTarget.value)}
+            />
+          </div>
+          <button className="primary" type="submit">
+            찾기
+          </button>
+          <button type="button" className="roll" onClick={onPick}>
+            <Dices size={19} />
+            랜덤 추천
+          </button>
+        </form>
+        <div className="suggestions" aria-label="자주 쓰는 재료">
+          {suggested.map((name) => {
+            const has = words.includes(name)
+            return (
+              <button
+                key={name}
+                type="button"
+                aria-pressed={has}
+                onClick={() => {
+                  const next = (has ? words.filter((w) => w !== name) : [...words, name]).join(', ')
+                  if (next.length <= 160) onSearch(next)
+                }}
+              >
+                {has ? <X size={14} /> : <Plus size={14} />}
+                {name}
+              </button>
+            )
+          })}
+        </div>
       </div>
-      <div className="flex flex-wrap items-center justify-between gap-3 text-sm text-slate-500">
-        <span>쉼표(,)로 구분하면 여러 재료를 입력할 수 있어요.</span>
-        <button type="submit" className="button-primary" disabled={isLoading}>
-          {isLoading ? '검색 중…' : '재료로 찾기'}
-        </button>
-      </div>
-    </form>
+      <Feast />
+    </section>
   )
 }

@@ -1,150 +1,296 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
-import { EmptyState } from '@/components/EmptyState'
-import { ErrorState } from '@/components/ErrorState'
+import { useEffect, useRef, useState } from 'react'
+import {
+  Archive,
+  Bookmark,
+  CalendarDays,
+  ChevronDown,
+  ChefHat,
+  RotateCcw,
+  SearchX,
+  Utensils,
+  X,
+} from 'lucide-react'
 import { IngredientInput } from '@/components/IngredientInput'
-import { LoadingSpinner } from '@/components/LoadingSpinner'
-import { RecipeCard } from '@/components/RecipeCard'
-import { useRecipeStore } from '@/features/recipes/store'
+import { RecipeCard, RecipeTile } from '@/components/RecipeCard'
+import { Planner } from '@/components/Planner'
+import { Backup } from '@/components/Backup'
+import { categories, byId, type Category, type Dish } from '@/features/recipes/catalog'
+import {
+  dayKey,
+  filterRecipes,
+  monday,
+  parseIngredients,
+  pick,
+  schedule,
+  shortDate,
+  type Meal,
+} from '@/features/recipes/kitchen'
+import { useKitchen, watchBook } from '@/features/recipes/store'
 
-function useRecipeSelectors() {
-  const status = useRecipeStore((state) => state.status)
-  const recipe = useRecipeStore((state) => state.recipe)
-  const error = useRecipeStore((state) => state.error)
-  const search = useRecipeStore((state) => state.search)
-  const reroll = useRecipeStore((state) => state.reroll)
-  const hasHistory = useRecipeStore((state) => state.lastIngredients.length > 0)
-  return { status, recipe, error, search, reroll, hasHistory }
+type Tab = 'recipes' | 'saved' | 'week'
+type Detail = { dish: Dish; date?: string; servings?: number }
+const params = new URLSearchParams(location.search)
+const initialRecipe = byId.get(params.get('r') ?? '')
+const initialQuery = (params.get('i') ?? '').slice(0, 160)
+
+function urlForRecipe(id?: string) {
+  if (location.protocol === 'file:') return
+  const url = new URL(location.href)
+  url.search = ''
+  if (id) url.searchParams.set('r', id)
+  history.replaceState(null, '', url)
 }
 
 export default function Home() {
-  const { status, recipe, error, search, reroll, hasHistory } = useRecipeSelectors()
-  const [value, setValue] = useState('')
-  const inputRef = useRef<HTMLInputElement | null>(null)
-  const [bootstrapped, setBootstrapped] = useState(false)
+  const { book, warning, update } = useKitchen()
+  const [tab, setTab] = useState<Tab>('recipes')
+  const [text, setText] = useState(initialQuery)
+  const [terms, setTerms] = useState(parseIngredients(initialQuery))
+  const [category, setCategory] = useState<Category | '전체'>('전체')
+  const [max, setMax] = useState(0)
+  const [detail, setDetail] = useState<Detail | null>(initialRecipe ? { dish: initialRecipe } : null)
+  const [start, setStart] = useState(() => monday(dayKey()))
+  const [target, setTarget] = useState('')
+  const [backup, setBackup] = useState(false)
+  const [message, setMessage] = useState(
+    params.has('r') && !initialRecipe ? '공유한 레시피가 없어요. 다른 요리를 골라 보세요.' : '',
+  )
+  const results = useRef<HTMLElement>(null)
+  useEffect(watchBook, [])
+  const only = tab === 'saved' ? book.favorites : undefined
+  const matches = filterRecipes(terms, category, max, only)
+  const hasFilter = terms.length > 0 || category !== '전체' || max > 0
 
-  const isLoading = status === 'loadingList'
-
-  const loadingLabel = useMemo(() => {
-    if (status === 'loadingList') return '레시피 데이터를 불러오는 중…'
-    return '불러오는 중…'
-  }, [status])
-
-  useEffect(() => {
-    if (bootstrapped) return
-    if (typeof window === 'undefined') return
-
-    const params = new URLSearchParams(window.location.search)
-    const initial = params.get('i')
-
-    if (initial) {
-      setValue(initial)
-      search(initial)
-    }
-
-    setBootstrapped(true)
-  }, [bootstrapped, search])
-
-  const handleSubmit = async (nextValue: string) => {
-    setValue(nextValue)
-
-    if (typeof window !== 'undefined') {
-      const url = new URL(window.location.href)
-      if (nextValue.trim()) {
-        url.searchParams.set('i', nextValue.trim())
-      } else {
-        url.searchParams.delete('i')
-      }
-      const searchString = url.searchParams.toString()
-      const hashString = url.hash
-      window.history.replaceState(
-        null,
-        '',
-        `${url.pathname}${searchString ? `?${searchString}` : ''}${hashString ?? ''}`,
-      )
-    }
-
-    await search(nextValue)
+  function open(dish: Dish, date = target, servings?: number) {
+    setDetail({ dish, date: date || undefined, servings })
+    urlForRecipe(dish.id)
   }
-
-  const handleFocusInput = () => {
-    inputRef.current?.focus()
+  function close() {
+    setDetail(null)
+    urlForRecipe()
   }
-
+  function showResults() {
+    requestAnimationFrame(() => results.current?.scrollIntoView({ block: 'start' }))
+  }
+  function search(value: string) {
+    setText(value)
+    setTerms(parseIngredients(value))
+    setMessage('')
+    urlForRecipe()
+    if (value.trim()) showResults()
+  }
+  function random() {
+    const words = parseIngredients(text)
+    setTerms(words)
+    const winner = pick(filterRecipes(words, category, max, only), detail?.dish.id)
+    if (winner) open(winner)
+    else showResults()
+  }
+  function clear() {
+    setText('')
+    setTerms([])
+    setCategory('전체')
+    setMax(0)
+    setMessage('')
+  }
+  function navigate(next: Tab) {
+    clear()
+    setTarget('')
+    setTab(next)
+    urlForRecipe()
+    window.scrollTo(0, 0)
+  }
+  function save(day: string, meal: Meal) {
+    update(schedule(book, day, meal))
+    setStart(monday(day))
+    close()
+    navigate('week')
+    setMessage(
+      shortDate(day) + ' ' + byId.get(meal.id)?.title + ' ' + meal.servings + '인분을 식단에 담았어요.',
+    )
+  }
   return (
-    <main className="mx-auto flex min-h-screen w-full max-w-3xl flex-col px-4 py-10">
-      <div className="flex-1 space-y-8">
-        <header className="space-y-3 text-center sm:text-left">
-          <p className="inline-flex items-center rounded-full bg-white/80 px-3 py-1 text-xs font-semibold uppercase tracking-wide text-brand shadow-sm">
-            오늘 뭐 먹지?
-          </p>
-          <h1 className="text-3xl font-bold text-slate-900 sm:text-4xl">
-            랜덤 레시피 챌린저
-          </h1>
-          <p className="text-sm text-slate-600">
-            집에 있는 재료를 입력하면, 그 재료로 만들 수 있는 레시피를 무작위로 추천해 드려요.
-          </p>
-        </header>
-
-        <IngredientInput
-          value={value}
-          onChange={setValue}
-          onSubmit={handleSubmit}
-          isLoading={isLoading}
-          inputRef={inputRef}
-        />
-
-        <section className="min-h-[200px] space-y-6" aria-live="polite">
-          {isLoading ? <LoadingSpinner label={loadingLabel} /> : null}
-
-          {status === 'empty' ? (
-            <EmptyState actionLabel="재료 다시 입력하기" onAction={handleFocusInput}>
-              <p>다른 조합을 시도하거나 재료 순서를 바꿔보면 새로운 레시피를 만날 수 있어요.</p>
-            </EmptyState>
-          ) : null}
-
-          {status === 'error' ? (
-            <ErrorState
-              description={error ?? '오프라인이거나 서버 응답이 없어요. 잠시 후 다시 시도해주세요.'}
-              onRetry={hasHistory ? reroll : undefined}
-              retryLabel={hasHistory ? '다시 시도하기' : undefined}
-            >
-              {!hasHistory ? <p>재료를 다시 입력하거나 인터넷 연결을 확인해 주세요.</p> : null}
-            </ErrorState>
-          ) : null}
-
-          {status === 'success' && recipe ? (
-            <RecipeCard recipe={recipe} onReroll={reroll} isLoading={isLoading} />
-          ) : null}
-
-          {status === 'idle' ? (
-            <div className="rounded-2xl border border-dashed border-orange-200 bg-white/60 px-6 py-10 text-center text-sm text-slate-500">
-              <p>재료를 입력하고 <strong className="text-brand">재료로 찾기</strong> 버튼을 눌러 랜덤 레시피를 받아보세요!</p>
-            </div>
-          ) : null}
-        </section>
-      </div>
-
-      <footer className="mt-12 flex flex-col items-center gap-2 pb-6 text-xs text-slate-500 sm:flex-row sm:justify-between">
-        <span>
-          데이터 출처&nbsp;
-          <a
-            href="https://www.foodsafetykorea.go.kr/"
-            target="_blank"
-            rel="noreferrer"
-            className="font-medium text-brand hover:text-brand-dark"
-          >
-            식품안전나라 (COOKRCP01)
-          </a>
-        </span>
-        <a
-          href="https://github.com/your-org/random-receipy"
-          target="_blank"
-          rel="noreferrer"
-          className="hover:text-brand"
-        >
-          GitHub 저장소 바로가기
-        </a>
+    <>
+      <a href="#main" className="skip">
+        본문 바로가기
+      </a>
+      <header className="masthead">
+        <div className="shell nav">
+          <button className="brand" onClick={() => navigate('recipes')} aria-label="한그릇 홈">
+            <svg viewBox="0 0 44 42" aria-hidden="true">
+              <path fill="#245541" d="M2 20h40c-2 13-10 17-20 17S4 33 2 20" />
+              <path fill="none" stroke="#245541" strokeWidth="3" d="M14 38h16" />
+              <path d="M6 17C6 12 10 7 16 9Q22 0 29 8Q38 8 38 17Z" fill="#e88037" />
+              <path d="M23 6Q23 -1 32 1Q32 7 23 6" fill="#245541" />
+            </svg>
+            한그릇
+          </button>
+          <nav aria-label="메인 메뉴">
+            <button aria-current={tab === 'recipes' ? 'page' : undefined} onClick={() => navigate('recipes')}>
+              <Utensils size={17} />
+              레시피
+            </button>
+            <button aria-current={tab === 'saved' ? 'page' : undefined} onClick={() => navigate('saved')}>
+              <Bookmark size={17} />
+              찜한 요리{book.favorites.length > 0 && <span>{book.favorites.length}</span>}
+            </button>
+            <button aria-current={tab === 'week' ? 'page' : undefined} onClick={() => navigate('week')}>
+              <CalendarDays size={17} />
+              주간 식단
+            </button>
+          </nav>
+          <button className="backup" onClick={() => setBackup(true)}>
+            <Archive size={18} />
+            백업
+          </button>
+        </div>
+      </header>
+      <main className="shell" id="main">
+        {warning && (
+          <div className="banner" role="alert">
+            {warning}
+            <button onClick={() => setBackup(true)}>백업 열기</button>
+          </div>
+        )}
+        {message && (
+          <div className="banner" role="status">
+            {message}
+            <button aria-label="알림 닫기" onClick={() => setMessage('')}>
+              <X size={17} />
+            </button>
+          </div>
+        )}
+        {target && (
+          <div className="banner">
+            {shortDate(target)} 식단에 담을 메뉴를 골라 주세요.
+            <button onClick={() => navigate('week')}>식단으로 돌아가기</button>
+          </div>
+        )}
+        {tab === 'week' ? (
+          <Planner
+            key={start}
+            start={start}
+            jump={(day) => {
+              setMessage('')
+              setStart(day)
+            }}
+            open={open}
+            choose={(date) => {
+              navigate('recipes')
+              setTarget(date)
+            }}
+          />
+        ) : (
+          <>
+            {tab === 'recipes' ? (
+              <IngredientInput value={text} onChange={setText} onSearch={search} onPick={random} />
+            ) : (
+              <div className="page-heading">
+                <h1>찜한 요리</h1>
+                <p>다시 만들고 싶은 요리를 모아 두세요.</p>
+              </div>
+            )}
+            <section className="results" ref={results} aria-label="레시피 목록">
+              <div className="section-head">
+                <h2 aria-live="polite">
+                  {terms.length ? '검색 결과' : tab === 'saved' ? '나의 레시피' : '레시피 둘러보기'}{' '}
+                  <span>{matches.length}</span>
+                </h2>
+                <label className="duration">
+                  <select aria-label="조리 시간" value={max} onChange={(e) => setMax(Number(e.target.value))}>
+                    <option value={0}>모든 시간</option>
+                    {[10, 15, 20, 30].map((n) => (
+                      <option value={n} key={n}>
+                        {n}분 이내
+                      </option>
+                    ))}
+                  </select>
+                  <ChevronDown size={15} />
+                </label>
+              </div>
+              <div className="filters">
+                {(['전체', ...categories] as const).map((value) => (
+                  <button key={value} aria-pressed={category === value} onClick={() => setCategory(value)}>
+                    {value}
+                  </button>
+                ))}
+                {hasFilter && (
+                  <button className="clear" onClick={clear}>
+                    <RotateCcw size={15} />
+                    초기화
+                  </button>
+                )}
+              </div>
+              {terms.length > 0 && (
+                <div className="terms">
+                  {terms.map((term) => (
+                    <button
+                      key={term}
+                      onClick={() => search(terms.filter((t) => t !== term).join(', '))}
+                      aria-label={term + ' 조건 빼기'}
+                    >
+                      {term}
+                      <X size={15} />
+                    </button>
+                  ))}
+                </div>
+              )}
+              {matches.length ? (
+                <div className="catalog">
+                  {matches.map((dish) => (
+                    <RecipeTile dish={dish} key={dish.id} open={() => open(dish)} />
+                  ))}
+                </div>
+              ) : (
+                <div className="empty">
+                  {tab === 'saved' && !book.favorites.length ? (
+                    <>
+                      <ChefHat size={40} />
+                      <h3>아직 찜한 요리가 없어요</h3>
+                      <p>메뉴 위의 책갈피를 누르면 여기에 보관돼요.</p>
+                      <button className="primary" onClick={() => navigate('recipes')}>
+                        요리 둘러보기
+                      </button>
+                    </>
+                  ) : (
+                    <>
+                      <SearchX size={40} />
+                      <h3>조건에 맞는 요리가 없어요</h3>
+                      <p>재료를 하나 빼거나 조리 시간과 분류를 바꿔 보세요.</p>
+                      <button className="primary" onClick={clear}>
+                        조건 모두 지우기
+                      </button>
+                    </>
+                  )}
+                </div>
+              )}
+            </section>
+          </>
+        )}
+      </main>
+      <footer className="shell">
+        <strong>
+          한그릇 <small>Random Receipy</small>
+        </strong>
+        <span>찜과 식단은 이 브라우저에만 저장돼요.</span>
       </footer>
-    </main>
+      {detail && (
+        <RecipeCard
+          key={detail.dish.id}
+          {...detail}
+          save={save}
+          close={close}
+          reroll={
+            tab !== 'week' && matches.length > 1
+              ? () => {
+                  const other = pick(matches, detail.dish.id)
+                  if (other) open(other)
+                }
+              : undefined
+          }
+        />
+      )}
+      {backup && <Backup close={() => setBackup(false)} />}
+    </>
   )
 }
