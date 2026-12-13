@@ -2,6 +2,10 @@
 
 냉장고 속 재료로 만들 요리를 찾고 인원수에 맞춰 일주일 장보기 목록을 만듭니다. 회원 가입, 서버 데이터베이스, API 키가 필요 없는 한국어 웹앱입니다.
 
+**[설치 없이 한그릇 열기 · hangeureut.html](portable/hangeureut.html)** · 309 KiB
+
+GitHub 파일 화면에서 **Download raw file**을 눌러 저장하고 브라우저로 여세요. 장보기와 주간 식단을 함께 쓰려면 저장한 파일을 같은 브라우저에서 여세요. [SHA-256](portable/SHA256SUMS.txt)으로 파일을 확인할 수 있습니다.
+
 ## 실행과 배포
 
 Node.js 22.13 이상인 22.x 또는 24.x와 npm이 필요합니다.
@@ -17,12 +21,14 @@ npm run dev
 npm run lint
 npm test
 npm run build
-npx playwright install chromium
+npx playwright install chromium firefox webkit
 npm run test:e2e
+ENGINE=firefox npm run test:e2e
+ENGINE=webkit npm run test:e2e
 ```
 
 - 정적 웹사이트는 `dist/`의 파일을 같은 경로 구조로 올립니다. `npm run preview`로 빌드 결과를 확인할 수 있습니다. 상대 경로를 사용해 하위 디렉터리에도 배포할 수 있습니다.
-- 오프라인에서는 **`dist/hangeureut.html`** 한 파일만 복사해 최신 Chrome이나 Edge에서 엽니다. 필요한 그림, 코드, 스타일과 패키지 고지를 모두 포함합니다. 파일 모드에서 복사 버튼은 로컬 경로 대신 레시피 본문을 복사합니다.
+- 오프라인에서는 **`dist/hangeureut.html`** 한 파일만 복사해 최신 데스크톱 브라우저에서 엽니다. 필요한 그림, 코드, 스타일과 패키지 고지를 모두 포함합니다. 파일 모드에서 복사 버튼은 로컬 경로 대신 레시피 본문을 복사합니다.
 - 브라우저 검사는 26808 포트에 임시 서버를 시작합니다. 이미 설치된 Chrome으로 확인하려면 `PLAYWRIGHT_CHANNEL=chrome npm run test:e2e`를 씁니다.
 
 ## 사용법
@@ -44,3 +50,9 @@ npm run test:e2e
 기본 24개 메뉴 중 3개는 저장소에 들어 있던 COOKRCP01 형식의 예시, 21개는 새로 작성한 한그릇 키친 레시피입니다. 조리 시간은 예상치이며 계량은 2인 기준에서 환산합니다. 기존 영양 수치는 원본 예시의 값으로 별도 검증하거나 인원에 따라 환산하지 않았습니다. 재료명 매칭은 요리 검색용입니다. 외부 이미지나 공공 API를 실시간으로 요청하지 않습니다.
 
 [개발과 데이터 추가 안내](docs/IMPLEMENTATION_GUIDE.md)에서 출처 구분, 회귀 검사, 백업 형식을 확인할 수 있습니다.
+
+## 단일 파일 확인
+
+`portable` 폴더에서 `sha256sum -c SHA256SUMS.txt`를 실행합니다. macOS에서는 `shasum -a 256 -c SHA256SUMS.txt`를 사용할 수 있습니다. Windows PowerShell에서는 `Get-FileHash .\hangeureut.html -Algorithm SHA256`의 결과를 대조하세요.
+
+소스를 바꿨다면 위의 개발 환경을 준비한 뒤 저장소 루트에서 `npm run build`로 다시 만드세요. 새 `dist/hangeureut.html`을 점검한 다음 배포용 파일과 체크섬을 함께 갱신합니다.
