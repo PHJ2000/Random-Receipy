@@ -31,6 +31,7 @@ export function RecipeTile({ dish, open }: TileProps) {
         </span>
         <span className="tile-label">
           <strong>{dish.title}</strong>
+          <span className="origin-label">{dish.origin}</span>
           <span className="tile-meta">
             {dish.category}
             <i />
@@ -106,7 +107,7 @@ export function RecipeCard({ dish, close, date, servings, save, reroll }: Props)
         </div>
         <div className="dish-head">
           <p className="eyeline">
-            {dish.category}
+            {dish.origin} · {dish.category}
             {dish.minutes ? ' · 약 ' + dish.minutes + '분' : ''}
           </p>
           <h2>{dish.title}</h2>
@@ -182,6 +183,9 @@ export function RecipeCard({ dish, close, date, servings, save, reroll }: Props)
           <h3>
             준비 재료 <span>{dish.ingredients.length}가지</span>
           </h3>
+            {dish.origin === 'COOKRCP01 형식 예시' && (
+              <p className="hint">예시의 재료표에 적힌 분량만 표시해요. 조리 단계에만 나오는 양념도 확인하세요.</p>
+            )}
           <p className="hint no-print">집에 있는 재료를 체크하면 모든 식단의 장보기 목록에서 빼요.</p>
           <ul>
             {dish.ingredients.map(({ name, measure }, i) => (
@@ -247,11 +251,11 @@ export function RecipeCard({ dish, close, date, servings, save, reroll }: Props)
                   ) : null,
                 )}
               </p>
-              <p className="hint">원본 예시 수치로, 선택 인원에 따라 환산하지 않아요.</p>
+              <p className="hint">자료에 기재된 값이며 선택 인원에 따라 환산하지 않아요.</p>
             </aside>
           )}
           <p className="hint">
-            레시피 · {dish.origin} {dish.minutes ? '조리 시간은 예상치예요.' : ''}
+            레시피 · {dish.origin} {dish.sourceNote} {dish.minutes ? '조리 시간은 예상치예요.' : ''}
           </p>
         </section>
       </div>

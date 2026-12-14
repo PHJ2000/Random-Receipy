@@ -14,7 +14,7 @@ import { IngredientInput } from '@/components/IngredientInput'
 import { RecipeCard, RecipeTile } from '@/components/RecipeCard'
 import { Planner } from '@/components/Planner'
 import { Backup } from '@/components/Backup'
-import { categories, byId, type Category, type Dish } from '@/features/recipes/catalog'
+import { categories, byId, collections, isSample, type Collection, type Category, type Dish } from '@/features/recipes/catalog'
 import {
   dayKey,
   filterRecipes,
@@ -44,10 +44,12 @@ function urlForRecipe(id?: string) {
 export default function Home() {
   const { book, warning, update } = useKitchen()
   const [tab, setTab] = useState<Tab>('recipes')
+  const [collection, setCollection] = useState<Collection>('cookrcp')
   const [text, setText] = useState(initialQuery)
   const [terms, setTerms] = useState(parseIngredients(initialQuery))
   const [category, setCategory] = useState<Category | '전체'>('전체')
   const [max, setMax] = useState(0)
+  const [limit, setLimit] = useState(24)
   const [detail, setDetail] = useState<Detail | null>(initialRecipe ? { dish: initialRecipe } : null)
   const [start, setStart] = useState(() => monday(dayKey()))
   const [target, setTarget] = useState('')
@@ -58,7 +60,14 @@ export default function Home() {
   const results = useRef<HTMLElement>(null)
   useEffect(watchBook, [])
   const only = tab === 'saved' ? book.favorites : undefined
-  const matches = filterRecipes(terms, category, max, only)
+  const pool = tab === 'saved' ? 'saved' : collection
+  const matches = filterRecipes(terms, category, max, only, pool)
+  const rerolls = detail && tab !== 'week' && matches.some((dish) => dish.id === detail.dish.id)
+    ? matches.filter((dish) => dish.origin === detail.dish.origin)
+    : []
+  const available = tab === 'saved' ? categories : categories.filter((c) =>
+    collections[collection].some((dish) => dish.category === c),
+  )
   const hasFilter = terms.length > 0 || category !== '전체' || max > 0
 
   function open(dish: Dish, date = target, servings?: number) {
@@ -73,6 +82,7 @@ export default function Home() {
     requestAnimationFrame(() => results.current?.scrollIntoView({ block: 'start' }))
   }
   function search(value: string) {
+    setLimit(24)
     setText(value)
     setTerms(parseIngredients(value))
     setMessage('')
@@ -82,7 +92,7 @@ export default function Home() {
   function random() {
     const words = parseIngredients(text)
     setTerms(words)
-    const winner = pick(filterRecipes(words, category, max, only), detail?.dish.id)
+    const winner = pick(filterRecipes(words, category, max, only, pool), detail?.dish.id)
     if (winner) open(winner)
     else showResults()
   }
@@ -91,9 +101,19 @@ export default function Home() {
     setTerms([])
     setCategory('전체')
     setMax(0)
+    setLimit(24)
+    setMessage('')
+  }
+  function changeCollection(next: Collection) {
+    if (next === collection) return
+    setLimit(24)
+    setCollection(next)
+    setCategory('전체')
+    setTerms(parseIngredients(text))
     setMessage('')
   }
   function navigate(next: Tab) {
+    setCollection('cookrcp')
     clear()
     setTarget('')
     setTab(next)
@@ -191,13 +211,32 @@ export default function Home() {
               </div>
             )}
             <section className="results" ref={results} aria-label="레시피 목록">
+              {tab === 'recipes' && (
+                <div className="recipe-source">
+                  <div role="group" aria-label="추천 자료 선택">
+                    <button aria-pressed={collection === 'cookrcp'} onClick={() => changeCollection('cookrcp')}>
+                      기본 자료 <span>{collections.cookrcp.length}</span>
+                    </button>
+                    <button aria-pressed={collection === 'kitchen'} onClick={() => changeCollection('kitchen')}>
+                      한그릇 키친 <span>{collections.kitchen.length}</span>
+                    </button>
+                  </div>
+                  <p aria-live="polite">
+                    {collection === 'cookrcp'
+                      ? isSample
+                        ? 'COOKRCP01 형식의 내장 예시에서만 찾아요. 식약처 원자료와 대조하기 전이에요.'
+                        : '사전에 등록한 식약처 COOKRCP01 자료에서만 찾아요. 상세 화면에서 자료 기준일을 확인하세요.'
+                      : '한그릇 키친에서 직접 작성한 요리만 찾아요. 기본 추천에는 포함되지 않아요.'}
+                  </p>
+                </div>
+              )}
               <div className="section-head">
                 <h2 aria-live="polite">
                   {terms.length ? '검색 결과' : tab === 'saved' ? '나의 레시피' : '레시피 둘러보기'}{' '}
                   <span>{matches.length}</span>
                 </h2>
                 <label className="duration">
-                  <select aria-label="조리 시간" value={max} onChange={(e) => setMax(Number(e.target.value))}>
+                  <select aria-label="조리 시간" value={max} onChange={(e) => { setMax(Number(e.target.value)); setLimit(24) }}>
                     <option value={0}>모든 시간</option>
                     {[10, 15, 20, 30].map((n) => (
                       <option value={n} key={n}>
@@ -209,8 +248,8 @@ export default function Home() {
                 </label>
               </div>
               <div className="filters">
-                {(['전체', ...categories] as const).map((value) => (
-                  <button key={value} aria-pressed={category === value} onClick={() => setCategory(value)}>
+                {(['전체', ...available] as const).map((value) => (
+                  <button key={value} aria-pressed={category === value} onClick={() => { setCategory(value); setLimit(24) }}>
                     {value}
                   </button>
                 ))}
@@ -237,9 +276,14 @@ export default function Home() {
               )}
               {matches.length ? (
                 <div className="catalog">
-                  {matches.map((dish) => (
+                  {matches.slice(0, limit).map((dish) => (
                     <RecipeTile dish={dish} key={dish.id} open={() => open(dish)} />
                   ))}
+                  {matches.length > limit && (
+                    <button className="primary" onClick={() => setLimit(limit + 24)}>
+                      요리 더 보기 · {limit} / {matches.length}
+                    </button>
+                  )}
                 </div>
               ) : (
                 <div className="empty">
@@ -281,9 +325,9 @@ export default function Home() {
           save={save}
           close={close}
           reroll={
-            tab !== 'week' && matches.length > 1
+            rerolls.length > 1
               ? () => {
-                  const other = pick(matches, detail.dish.id)
+                  const other = pick(rerolls, detail.dish.id)
                   if (other) open(other)
                 }
               : undefined

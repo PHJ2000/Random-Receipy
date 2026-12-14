@@ -1,7 +1,12 @@
 import dataset from './data/cookRcpDataset.json'
 import type { MealDetailRaw, MealSummary } from './types'
 
-export type CookRcpRecord = typeof dataset[number]
+export type CookRcpRecord = {
+  RCP_SEQ: string
+  RCP_NM: string
+  RCP_PARTS_DTLS: string
+  [key: string]: string | undefined
+}
 
 const MANUAL_KEYS = Array.from({ length: 20 }, (_, index) => `MANUAL${String(index + 1).padStart(2, '0')}`)
 
@@ -52,7 +57,7 @@ function tokenizeIngredient(value: string): { name: string; measure?: string } {
   return { name: trimmed }
 }
 
-function buildDetailFromRecord(recipe: CookRcpRecord): MealDetailRaw {
+export function buildDetailFromRecord(recipe: CookRcpRecord): MealDetailRaw {
   const detail: MealDetailRaw = {
     idMeal: recipe.RCP_SEQ,
     strMeal: recipe.RCP_NM,

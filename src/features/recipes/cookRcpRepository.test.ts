@@ -56,3 +56,23 @@ describe('toRecipe', () => {
     })
   })
 })
+
+describe('preloaded data integrity', () => {
+  it('keeps every supplied ingredient, including entries after the twentieth', () => {
+    const raw = getCookRcpDetailById('100')!
+    raw.strIngredient22 = '다진 파'
+    raw.strMeasure22 = '2큰술'
+    raw.strIngredient21 = '후추'
+    expect(toRecipe(raw).ingredients.slice(-2)).toEqual([
+      { name: '후추', measure: undefined },
+      { name: '다진 파', measure: '2큰술' },
+    ])
+  })
+  it('does not invent measurements for ingredients mentioned only in the instructions', async () => {
+    const { byId } = await import('./catalog')
+    for (const item of listCookRcpSummaries()) {
+      const raw = getCookRcpDetailById(item.idMeal)!
+      expect(byId.get(item.idMeal)?.ingredients).toEqual(toRecipe(raw).ingredients)
+    }
+  })
+})

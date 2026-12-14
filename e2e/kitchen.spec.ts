@@ -18,7 +18,7 @@ for (const mode of ['web', 'portable']) {
     const visit = mode === 'portable' ? pathToFileURL(resolve('dist/hangeureut.html')).href : '/'
     const button = (name: string) => page.getByRole('button', { name, exact: true })
     await page.goto(visit)
-    await expect(page.locator('.recipe-tile')).toHaveCount(24)
+    await expect(page.locator('.recipe-tile')).toHaveCount(3)
     await page.getByLabel('재료 검색').fill('계란, 밥, 김치')
     await button('찾기').click()
     await expect(page.locator('.recipe-tile')).toHaveCount(1)
@@ -78,14 +78,14 @@ test('공유 링크, 다시 추천, 없는 재료와 복구', async ({ page }) =
   await page.getByRole('button', { name: '랜덤 추천' }).click()
   await expect(page.locator('.empty')).toBeVisible()
   await page.getByRole('button', { name: '조건 모두 지우기' }).click()
-  await expect(page.locator('.recipe-tile')).toHaveCount(24)
+  await expect(page.locator('.recipe-tile')).toHaveCount(3)
 })
 
 test('요리책 변경이 다른 탭에 반영되고, 잘못된 로컬 기록은 덮지 않는다', async ({ page, context }) => {
   await page.goto('/')
   const other = await context.newPage()
   await other.goto('/')
-  await expect(other.locator('.recipe-tile')).toHaveCount(24)
+  await expect(other.locator('.recipe-tile')).toHaveCount(3)
   await page.getByRole('button', { name: '비빔밥 찜', exact: true }).click()
   await expect(other.getByRole('button', { name: '비빔밥 찜', exact: true })).toHaveAttribute(
     'aria-pressed',
@@ -123,4 +123,51 @@ test('주간 장보기 수량이 바뀌면 체크가 풀리고 식단 삭제는 
   await page.emulateMedia({ media: 'print' })
   await expect(page.locator('.shopping')).toBeVisible()
   await expect(page.locator('.masthead')).toBeHidden()
+})
+
+for (const mode of ['web', 'portable']) {
+  test(mode + ' 기본 추천, 키친, 저장 목록의 출처가 섞이지 않는다', async ({ page }) => {
+    const visit = mode === 'portable' ? pathToFileURL(resolve('dist/hangeureut.html')).href : '/'
+    const button = (name: string) => page.getByRole('button', { name, exact: true })
+    const tiles = page.locator('.recipe-tile')
+    await page.goto(visit)
+    await expect(page.getByText(/원자료와 대조하기 전/)).toBeVisible()
+    await expect(tiles).toHaveCount(3)
+    await expect(tiles.filter({ hasText: '한그릇 키친' })).toHaveCount(0)
+    await page.getByLabel('재료 검색').fill('김치, 대파')
+    await button('국·찌개').click()
+    await button('랜덤 추천').click()
+    await expect(page.locator('.empty')).toBeVisible()
+    await button('한그릇 키친 21').click()
+    await expect(tiles.filter({ hasText: 'COOKRCP01' })).toHaveCount(0)
+    await button('조건 모두 지우기').or(button('초기화')).first().click()
+    await expect(tiles).toHaveCount(21)
+    await button('간장 달걀밥 찜').click()
+    await button('기본 자료 3').click()
+    await expect(tiles).toHaveCount(3)
+    await button('랜덤 추천').click()
+    for (let round = 0; round < 3; round++) {
+      await expect(page.locator('.dish-head')).toContainText('COOKRCP01 형식 예시')
+      const previous = await page.locator('.dish-head h2').textContent()
+      await button('다시 추천').click()
+      await expect(page.locator('.dish-head h2')).not.toHaveText(previous!)
+    }
+    await page.keyboard.press('Escape')
+    await page.reload()
+    await expect(tiles).toHaveCount(3)
+    await page.getByRole('button', { name: /^찜한 요리/ }).click()
+    await expect(tiles).toHaveCount(1)
+    await button('간장 달걀밥 자세히 보기').click()
+    await expect(page.locator('.dish-head')).toContainText('한그릇 키친')
+    await expect(button('다시 추천')).toHaveCount(0)
+  })
+}
+
+test('기존 키친 공유 링크를 닫으면 기본 자료만 보인다', async ({ page }) => {
+  await page.goto('/?r=soy-egg')
+  await expect(page.getByRole('dialog')).toContainText('간장 달걀밥')
+  await expect(page.getByRole('button', { name: '다시 추천' })).toHaveCount(0)
+  await page.keyboard.press('Escape')
+  await expect(page.locator('.recipe-tile')).toHaveCount(3)
+  await expect(page.locator('.recipe-tile').filter({ hasText: '한그릇 키친' })).toHaveCount(0)
 })

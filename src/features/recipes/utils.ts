@@ -10,7 +10,12 @@ function parseNumber(value: string | null | undefined): number | undefined {
 
 export function normalizeIngredients(raw: MealDetailRaw): Recipe['ingredients'] {
   const items: Recipe['ingredients'] = []
-  for (let i = 1; i <= 20; i += 1) {
+  // The 20-step instruction limit does not apply to the ingredient list.
+  const indices = Object.keys(raw)
+    .filter((key) => /^strIngredient[1-9]\d*$/.test(key))
+    .map((key) => Number(key.slice('strIngredient'.length)))
+    .sort((a, b) => a - b)
+  for (const i of indices) {
     const nameKey = `strIngredient${i}`
     const measureKey = `strMeasure${i}`
     const name = (raw[nameKey] ?? '').trim()

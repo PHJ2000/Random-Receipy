@@ -1,4 +1,4 @@
-import { byId, catalog, ingredientNames, type Category, type Dish } from './catalog'
+import { allRecipes, byId, collections, ingredientNames, type Category, type Collection, type Dish } from './catalog'
 
 export type Meal = { id: string; servings: number }
 export type Book = {
@@ -44,10 +44,13 @@ export function filterRecipes(
   category: Category | '전체',
   maxMinutes: number,
   only?: string[],
+  collection: Collection | 'saved' = 'cookrcp',
 ) {
   const fields = words.map(key)
-  return catalog.filter((dish) => {
-    if (only && !only.includes(dish.id)) return false
+  const ids = only && new Set(only)
+  const pool = collection === 'saved' ? (ids ? allRecipes : []) : collections[collection]
+  return pool.filter((dish) => {
+    if (ids && !ids.has(dish.id)) return false
     if (category !== '전체' && dish.category !== category) return false
     if (maxMinutes && (dish.minutes ?? Infinity) > maxMinutes) return false
     return fields.every((field) =>

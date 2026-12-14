@@ -2,13 +2,17 @@ import { getCookRcpDetailById, listCookRcpSummaries } from './cookRcpRepository'
 import { toRecipe } from './utils'
 import type { Recipe } from './types'
 
-export const categories = ['밥·면', '국·찌개', '반찬', '간식'] as const
+import { categories } from './prepareCookRcp'
+
+export { categories }
+declare const __COOKRCP_DATA__: Dish[]
 export type Category = (typeof categories)[number]
 export type Dish = Recipe & {
   category: Category
   minutes?: number
   servings: number
-  origin: '기존 예시' | '한그릇 키친'
+  origin: 'COOKRCP01 형식 예시' | '한그릇 키친' | 'COOKRCP01'
+  sourceNote?: string
   art: string
 }
 
@@ -23,11 +27,9 @@ const imported: Dish[] = listCookRcpSummaries().map(({ idMeal }) => {
   if (!item) throw Error('레시피 번호를 확인하세요.')
   const base = toRecipe(item)
   const [category, minutes, art] = samples[idMeal] ?? ['반찬', undefined, 'veg']
-  // Add pantry items mentioned in the supplied instructions. Keep the source intact.
-  if (idMeal === '100')
-    base.ingredients.push({ name: '다진 마늘', measure: '1작은술' }, { name: '소금', measure: '약간' })
-  if (idMeal === '101') base.ingredients.push({ name: '대파', measure: '1/4대' })
-  return { ...base, thumb: '', category, minutes, servings: 2, art, origin: '기존 예시' }
+  // Search and portion calculations must use the supplied ingredient list.
+  // Instructions may mention other seasonings without giving quantities.
+  return { ...base, thumb: '', category, minutes, servings: 2, art, origin: 'COOKRCP01 형식 예시' }
 })
 
 // Own kitchen notes stay separate from the COOKRCP01-shaped sample records.
@@ -379,6 +381,15 @@ const kitchen: Dish[] = [
   ),
 ]
 
-export const catalog: Dish[] = [...imported, ...kitchen]
-export const byId = new Map(catalog.map((item) => [item.id, item]))
-export const ingredientNames = [...new Set(catalog.flatMap((item) => item.ingredients.map((i) => i.name)))]
+// A complete lookup index keeps old shares, pantry entries and meal plans valid.
+// It is deliberately separate from either recommendation pool.
+export const isSample = __COOKRCP_DATA__.length === 0
+export const catalog = isSample ? imported : __COOKRCP_DATA__
+export const collections = { cookrcp: catalog, kitchen }
+export type Collection = keyof typeof collections
+export const allRecipes = [...imported, ...kitchen, ...__COOKRCP_DATA__]
+export const byId = new Map(allRecipes.map((item) => [item.id, item]))
+if (byId.size !== allRecipes.length) throw Error('레시피 번호가 중복됐어요.')
+export const ingredientNames = [
+  ...new Set([...allRecipes.flatMap((item) => item.ingredients.map((i) => i.name)), '소금', '다진 마늘', '대파']),
+]
