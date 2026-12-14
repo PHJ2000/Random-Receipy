@@ -31,12 +31,12 @@ describe('recipe index and matching', () => {
   it('requires every term and normalizes Korean ingredients', () => {
     const terms = parseIngredients('계란,  김치，달걀, 밥 , ')
     expect(terms).toEqual(['달걀', '김치', '밥'])
-    expect(filterRecipes(terms, '전체', 15).map((d) => d.id)).toEqual(['102'])
+    expect(filterRecipes(terms, '전체', 15, undefined, 'examples').map((d) => d.id)).toEqual(['102'])
     expect(filterRecipes(['김치', '대파'], '국·찌개', 0, undefined, 'kitchen').map((d) => d.id)).toEqual(['tofu-stew'])
     expect(filterRecipes(['파'], '전체', 0, undefined, 'kitchen').some((d) => d.id === 'potato')).toBe(false)
     expect(filterRecipes(['양파'], '전체', 0, undefined, 'kitchen').some((d) => d.id === 'potato')).toBe(true)
     expect(filterRecipes(['토마토'], '전체', 10)).toEqual([])
-    expect(filterRecipes(['버섯'], '전체', 0, ['101', 'soy-egg']).map((d) => d.id)).toEqual(['101'])
+    expect(filterRecipes(['버섯'], '전체', 0, ['101', 'soy-egg'], 'examples').map((d) => d.id)).toEqual(['101'])
   })
   it('isolates the recommendation pool even with old bookmarks and planner entries', () => {
     const ids = ['102', 'soy-egg']
@@ -44,7 +44,8 @@ describe('recipe index and matching', () => {
       meals: { '2026-12-28': { id: 'soy-egg', servings: 4 } },
     })
     expect(groceryList(old, '2026-12-28').find((i) => i.name === '밥')?.quantity).toBe('4공기')
-    expect(filterRecipes([], '전체', 0, ids).map((d) => d.id)).toEqual(['102'])
+    expect(filterRecipes([], '전체', 0, ids)).toEqual([])
+    expect(filterRecipes([], '전체', 0, ids, 'examples').map((d) => d.id)).toEqual(['102'])
     expect(filterRecipes([], '전체', 0, ids, 'saved').map((d) => d.id)).toEqual(ids)
     expect(filterRecipes([], '전체', 0, undefined, 'saved')).toEqual([])
     const results = filterRecipes([], '전체', 0)

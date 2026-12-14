@@ -29,7 +29,14 @@ function splitIngredientTokens(recipe: CookRcpRecord): string[] {
   const parts = recipe.RCP_PARTS_DTLS ?? ''
   return parts
     .split(/\r?\n+/)
-    .map((line) => line.split(':').slice(1).join(':').trim() || line.trim())
+    .map((line) => line.replace(/^\s*\[\d+\s*인분\]\s*/, '').split(/[:：]/).at(-1)?.trim() ?? '')
+    .filter((line, i, lines) => {
+      if (i + 1 === lines.length || isMeasureCandidate(line)) return true
+      const title = recipe.RCP_NM.replace(/\s/g, '')
+      const heading = line.replace(/\s/g, '')
+      return heading !== '고명' && heading !== title &&
+        !(heading.length >= 3 && title.endsWith(heading) && isMeasureCandidate(lines[i + 1]))
+    })
     .flatMap((line) => line.split(/[;,·]/))
     .map((item) => item.trim())
     .filter(Boolean)
@@ -45,6 +52,12 @@ function tokenizeIngredient(value: string): { name: string; measure?: string } {
   const trimmed = normalizeWhitespace(value)
   if (!trimmed) return { name: '' }
 
+  // 괄호 속 개수, 크기와 가정용 계량은 합산하지 않는다.
+  const metric = /^(.+?)\s+(\d+(?:\.\d+)?)\s*(mg|kg|g|ml|L)\s*(?:\([^()]*\))?$/i.exec(trimmed)
+  if (metric) return {
+    name: metric[1].trim(),
+    measure: metric[2] + (metric[3].toLowerCase() === 'l' ? 'L' : metric[3].toLowerCase()),
+  }
   const lastSpace = trimmed.lastIndexOf(' ')
   if (lastSpace > 0) {
     const name = trimmed.slice(0, lastSpace).trim()

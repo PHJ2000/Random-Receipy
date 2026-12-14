@@ -186,6 +186,9 @@ export function RecipeCard({ dish, close, date, servings, save, reroll }: Props)
             {dish.origin === 'COOKRCP01 형식 예시' && (
               <p className="hint">예시의 재료표에 적힌 분량만 표시해요. 조리 단계에만 나오는 양념도 확인하세요.</p>
             )}
+          {dish.servingNote && <p className="hint">{dish.servingNote} 중량과 부피를 우선하며 ‘약간’은 그대로 표시해요.{' '}
+            {dish.sourceUrl && <a target="_blank" rel="noreferrer" href={dish.sourceUrl}>원문 보기 (PDF)</a>}
+          </p>}
           <p className="hint no-print">집에 있는 재료를 체크하면 모든 식단의 장보기 목록에서 빼요.</p>
           <ul>
             {dish.ingredients.map(({ name, measure }, i) => (

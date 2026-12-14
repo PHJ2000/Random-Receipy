@@ -2,6 +2,7 @@ import { getCookRcpDetailById, listCookRcpSummaries } from './cookRcpRepository'
 import { toRecipe } from './utils'
 import type { Recipe } from './types'
 
+import { verified } from './verified'
 import { categories } from './prepareCookRcp'
 
 export { categories }
@@ -13,6 +14,7 @@ export type Dish = Recipe & {
   servings: number
   origin: 'COOKRCP01 형식 예시' | '한그릇 키친' | 'COOKRCP01'
   sourceNote?: string
+  servingNote?: string
   art: string
 }
 
@@ -383,11 +385,10 @@ const kitchen: Dish[] = [
 
 // A complete lookup index keeps old shares, pantry entries and meal plans valid.
 // It is deliberately separate from either recommendation pool.
-export const isSample = __COOKRCP_DATA__.length === 0
-export const catalog = isSample ? imported : __COOKRCP_DATA__
-export const collections = { cookrcp: catalog, kitchen }
+export const catalog = __COOKRCP_DATA__.length ? __COOKRCP_DATA__ : verified
+export const collections = { cookrcp: catalog, kitchen, examples: imported }
 export type Collection = keyof typeof collections
-export const allRecipes = [...imported, ...kitchen, ...__COOKRCP_DATA__]
+export const allRecipes = [...imported, ...kitchen, ...catalog, ...verified.filter((v) => !catalog.some((dish) => dish.id === v.id))]
 export const byId = new Map(allRecipes.map((item) => [item.id, item]))
 if (byId.size !== allRecipes.length) throw Error('레시피 번호가 중복됐어요.')
 export const ingredientNames = [

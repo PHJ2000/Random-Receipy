@@ -3,15 +3,21 @@ import { parseIngredients } from '@/features/recipes/kitchen'
 import { Feast } from './DishArt'
 
 type Props = {
+  dishes: import('@/features/recipes/catalog').Dish[]
   value: string
   onChange: (input: string) => void
   onSearch: (input: string) => void
   onPick: () => void
 }
-const suggested = ['달걀', '김치', '두부', '밥', '감자', '양파']
 
-export function IngredientInput({ value, onChange, onSearch, onPick }: Props) {
+
+export function IngredientInput({ dishes, value, onChange, onSearch, onPick }: Props) {
   const words = parseIngredients(value)
+  const names = dishes.flatMap((dish) => dish.ingredients.map((ingredient) => ingredient.name))
+  const suggested = [...new Set([
+    ...['달걀', '김치', '두부', '밥', '새우', '사과', '부추', '양파'].filter((n) => names.some((x) => x.includes(n))),
+    ...names,
+  ])].slice(0, 6)
   return (
     <section className="hero">
       <div className="hero-copy">
@@ -36,7 +42,7 @@ export function IngredientInput({ value, onChange, onSearch, onPick }: Props) {
               name="ingredients"
               aria-label="재료 검색"
               maxLength={160}
-              placeholder="예) 달걀, 양파"
+              placeholder={'예) ' + dishes[0].ingredients.slice(0, 2).map((i) => i.name).join(', ')}
               autoComplete="off"
               value={value}
               onChange={(e) => onChange(e.currentTarget.value)}

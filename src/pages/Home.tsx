@@ -14,7 +14,7 @@ import { IngredientInput } from '@/components/IngredientInput'
 import { RecipeCard, RecipeTile } from '@/components/RecipeCard'
 import { Planner } from '@/components/Planner'
 import { Backup } from '@/components/Backup'
-import { categories, byId, collections, isSample, type Collection, type Category, type Dish } from '@/features/recipes/catalog'
+import { categories, byId, collections, type Collection, type Category, type Dish } from '@/features/recipes/catalog'
 import {
   dayKey,
   filterRecipes,
@@ -203,7 +203,7 @@ export default function Home() {
         ) : (
           <>
             {tab === 'recipes' ? (
-              <IngredientInput value={text} onChange={setText} onSearch={search} onPick={random} />
+              <IngredientInput dishes={collections[collection]} value={text} onChange={setText} onSearch={search} onPick={random} />
             ) : (
               <div className="page-heading">
                 <h1>찜한 요리</h1>
@@ -220,10 +220,13 @@ export default function Home() {
                     <button aria-pressed={collection === 'kitchen'} onClick={() => changeCollection('kitchen')}>
                       한그릇 키친 <span>{collections.kitchen.length}</span>
                     </button>
+                    <button aria-pressed={collection === 'examples'} onClick={() => changeCollection('examples')}>
+                      이전 예시 <span>{collections.examples.length}</span>
+                    </button>
                   </div>
                   <p aria-live="polite">
-                    {collection === 'cookrcp'
-                      ? isSample
+                    {collection !== 'kitchen'
+                      ? collection === 'examples'
                         ? 'COOKRCP01 형식의 내장 예시에서만 찾아요. 식약처 원자료와 대조하기 전이에요.'
                         : '사전에 등록한 식약처 COOKRCP01 자료에서만 찾아요. 상세 화면에서 자료 기준일을 확인하세요.'
                       : '한그릇 키친에서 직접 작성한 요리만 찾아요. 기본 추천에는 포함되지 않아요.'}
