@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Download, Upload } from 'lucide-react'
 import { dayKey, verifyBook, type Book } from '@/features/recipes/kitchen'
 import { useKitchen } from '@/features/recipes/store'
@@ -6,6 +6,7 @@ import { Dialog } from './Dialog'
 
 export function Backup({ close }: { close: () => void }) {
   const { book, restore } = useKitchen()
+  const selection = useRef(0)
   const [candidate, setCandidate] = useState<Book | null>(null)
   const [feedback, setFeedback] = useState('')
   function download() {
@@ -18,14 +19,18 @@ export function Backup({ close }: { close: () => void }) {
   }
   async function load(file?: File) {
     if (!file) return
+    const current = ++selection.current
     setCandidate(null)
     setFeedback('')
     try {
       if (file.size > 4_000_000) throw Error('파일은 4MB까지만 읽을 수 있어요.')
-      const verified = verifyBook(JSON.parse(await file.text()))
+      const text = await file.text()
+      if (current !== selection.current) return
+      const verified = verifyBook(JSON.parse(text))
       if (JSON.stringify(verified).length > 1_000_000) throw Error('저장 가능한 백업 크기를 초과했어요.')
       setCandidate(verified)
     } catch (e) {
+      if (current !== selection.current) return
       setFeedback(
         e instanceof SyntaxError
           ? 'JSON 형식의 백업 파일을 골라 주세요.'
