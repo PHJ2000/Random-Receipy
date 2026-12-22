@@ -1,3 +1,5 @@
+import { useMemo } from 'react'
+import { suggestedIngredients } from '@/features/recipes/search'
 import { Dices, Plus, Search, X } from 'lucide-react'
 import { parseIngredients } from '@/features/recipes/kitchen'
 import { Feast } from './DishArt'
@@ -13,11 +15,7 @@ type Props = {
 
 export function IngredientInput({ dishes, value, onChange, onSearch, onPick }: Props) {
   const words = parseIngredients(value)
-  const names = dishes.flatMap((dish) => dish.ingredients.map((ingredient) => ingredient.name))
-  const suggested = [...new Set([
-    ...['달걀', '김치', '두부', '밥', '새우', '사과', '부추', '양파'].filter((n) => names.some((x) => x.includes(n))),
-    ...names,
-  ])].slice(0, 6)
+  const suggested = useMemo(() => suggestedIngredients(dishes), [dishes])
   return (
     <section className="hero">
       <div className="hero-copy">
