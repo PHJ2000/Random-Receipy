@@ -45,7 +45,6 @@ export function suggestMenus(
 }
 
 export function previewWeek(book: Book, start: string, dishes: Suggestions, servings: number) {
-  const before = new Map(groceryList(book, start).map((i) => [i.name, i]))
   let next = book
   let count = 0
   for (const day of openDates(book, start)) {
@@ -54,16 +53,22 @@ export function previewWeek(book: Book, start: string, dishes: Suggestions, serv
     next = schedule(next, day, { id: dish.id, servings })
     count++
   }
-  const changes = groceryList(next, start)
-    .filter((i) => !i.have && before.get(i.name)?.id !== i.id)
-    .map((i) => {
-      const last = before.get(i.name)
-      return {
-        name: i.name,
-        quantity: i.quantity,
-        previous: last && !last.have ? last.quantity : '',
-        unchecked: last?.done && !i.done,
-      }
+  return { count, next, changes: shoppingChanges(book, next, start) }
+}
+
+export function shoppingChanges(book: Book, next: Book, start: string) {
+  const rows = (source: Book) => new Map(groceryList(source, start).map((item) => [item.name, item]))
+  const before = rows(book)
+  const after = rows(next)
+  const names = new Set([...before.keys(), ...after.keys()])
+  return [...names]
+    .sort((a, b) => a.localeCompare(b, 'ko'))
+    .flatMap((name) => {
+      const last = before.get(name)
+      const current = after.get(name)
+      const previous = last && !last.have ? last.quantity : ''
+      const quantity = current && !current.have ? current.quantity : ''
+      const unchecked = last?.done && !current?.done
+      return previous === quantity && !unchecked ? [] : [{ name, previous, quantity, unchecked }]
     })
-  return { count, next, changes }
 }

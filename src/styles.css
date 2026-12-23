@@ -1750,3 +1750,43 @@ dialog::backdrop {
     max-height: none;
   }
 }
+.move-menu,
+.move-menu label {
+  display: grid;
+  gap: 14px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.move-menu label {
+  gap: 6px;
+  font-weight: 650;
+}
+.move-menu select,
+.move-menu input {
+  min-width: 0;
+  width: 100%;
+  font-size: 1rem;
+  text-overflow: ellipsis;
+}
+.move-menu .move-preview {
+  padding: 16px;
+  border-radius: 16px;
+  background: var(--soft);
+}
+.move-menu h2 {
+  font-size: 1.1rem;
+}
+.move-menu .tools,
+.suggestion-actions {
+  flex-wrap: wrap;
+}
+.move-menu .tools:last-child {
+  justify-content: flex-end;
+}
+.move-menu .stock-loss {
+  color: #91300f;
+  font-weight: 650;
+}
+.move-menu p {
+  margin-block: 4px;
+  overflow-wrap: anywhere;
+}

@@ -300,6 +300,23 @@ export function schedule(book: Book, day: string, meal?: Meal): Book {
   return reconcileWeek(next, week)
 }
 
+// Apply both ends before reconciling. Removing first would discard the only
+// stock entry and purchase tick when moving a meal inside its original week.
+export function moveMeal(book: Book, from: string, to: string) {
+  if (!validDay(from) || !book.meals[from] || !validDay(to) || to < '1900-01-01' || to > '2100-12-31')
+    throw Error('주간 식단과 옮길 날짜를 확인해 주세요.')
+  const source = book.meals[from]
+  const target = book.meals[to]
+  if (target?.id === source.id && target.servings === source.servings) return book
+  const meals = { ...book.meals, [to]: source }
+  if (target) meals[from] = target
+  else delete meals[from]
+  const next = { ...book, meals }
+  const first = monday(from)
+  const last = monday(to)
+  return first === last ? next : reconcileWeek(reconcileWeek(next, first), last)
+}
+
 function reconcileWeek(book: Book, week: string) {
   const next = { ...book, checked: { ...book.checked } }
   const list = groceryList(next, week)

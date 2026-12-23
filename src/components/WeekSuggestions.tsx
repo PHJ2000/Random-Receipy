@@ -10,6 +10,7 @@ import {
   type MenuSource,
 } from '@/features/recipes/weekPlan'
 import { useKitchen } from '@/features/recipes/store'
+import { ShoppingChanges } from './ShoppingChanges'
 import { Dialog } from './Dialog'
 import { DishArt } from './DishArt'
 
@@ -191,24 +192,7 @@ export function WeekSuggestions({ start, close, apply }: Props) {
               장보기 변경 <span>{changes.length}개</span>
             </h2>
             <p>집에 있는 양을 빼고 새로 사거나 분량이 바뀌는 재료예요.</p>
-            {changes.length === 0 ? (
-              <p>달라지는 재료가 없어요.</p>
-            ) : (
-              <ul tabIndex={0} aria-label="장보기 변경 미리보기">
-                {changes.map((i) => (
-                  <li key={i.name}>
-                    <span>
-                      {i.name}
-                      {i.unchecked && <small>구매 체크 해제</small>}
-                    </span>
-                    <b>
-                      {i.previous && <span>{i.previous} → </span>}
-                      {i.quantity}
-                    </b>
-                  </li>
-                ))}
-              </ul>
-            )}
+            <ShoppingChanges changes={changes} />
           </section>
         </div>
         <div className="suggestion-end">

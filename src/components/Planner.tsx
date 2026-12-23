@@ -18,6 +18,7 @@ import { DishArt } from './DishArt'
 import { Dialog } from './Dialog'
 import { WeekSuggestions } from './WeekSuggestions'
 import { openDates } from '@/features/recipes/weekPlan'
+import { MoveMenu } from './MoveMenu'
 import { StockEditor } from './StockEditor'
 type Props = {
   start: string
@@ -32,7 +33,14 @@ export function Planner({ start, jump, open, choose }: Props) {
   const [editing, setEditing] = useState('')
   const [remove, setRemove] = useState('')
   const [suggesting, setSuggesting] = useState(false)
-  const [undo, setUndo] = useState<{ before: typeof book; after: typeof book; count: number }>()
+  const [moving, setMoving] = useState(false)
+  const [undo, setUndo] = useState<{
+    before: typeof book
+    after: typeof book
+    message: string
+    label: string
+    destination?: string
+  }>()
   const week = weekOf(start)
   const groceries = groceryList(book, start)
   const need = groceries.filter((i) => !i.have)
@@ -128,16 +136,22 @@ export function Planner({ start, jump, open, choose }: Props) {
         <div className="suggestion-actions tools">
           {undo?.after === book && (
             <>
-              <span role="status">{undo.count}일의 식단을 담았어요.</span>
+              <span role="status">{undo.message}</span>
+              {undo.destination && undo.destination !== start && (
+                <button onClick={() => jump(undo.destination!)}>옮긴 주 보기</button>
+              )}
               <button
                 onClick={() => {
                   update(undo.before)
                   setUndo(undefined)
                 }}
               >
-                추천 담기 되돌리기
+                {undo.label}
               </button>
             </>
+          )}
+          {week.some((day) => book.meals[day]) && (
+            <button onClick={() => setMoving(true)}>날짜 이동·교환</button>
           )}
           {openDates(book, start).length > 0 && (
             <button className="apply-menu" onClick={() => setSuggesting(true)}>
@@ -193,11 +207,7 @@ export function Planner({ start, jump, open, choose }: Props) {
                   <input type="checkbox" checked={i.done} onChange={() => check(i.id)} />
                   <span>{i.name}</span>
                 </label>
-                <button
-                  type="button"
-                  aria-label={i.name + ' 분량 맞추기'}
-                  onClick={() => setEditing(i.name)}
-                >
+                <button type="button" aria-label={i.name + ' 분량 맞추기'} onClick={() => setEditing(i.name)}>
                   {i.parts.some((p) => p.stock) && <small>보유량 반영</small>}
                   {i.quantity}
                 </button>
@@ -240,24 +250,35 @@ export function Planner({ start, jump, open, choose }: Props) {
           {!book.pantry.length && <p className="hint">레시피에서 가진 재료를 체크해 주세요.</p>}
         </section>
       </div>
+      {moving && (
+        <MoveMenu
+          start={start}
+          close={() => setMoving(false)}
+          apply={(next, message, destination) => {
+            setUndo({ before: book, after: next, message, label: '날짜 변경 되돌리기', destination })
+            update(next)
+            setMoving(false)
+          }}
+        />
+      )}
       {suggesting && (
         <WeekSuggestions
           start={start}
           close={() => setSuggesting(false)}
           apply={(next, count) => {
-            setUndo({ before: book, after: next, count })
+            setUndo({
+              before: book,
+              after: next,
+              message: count + '일의 식단을 담았어요.',
+              label: '추천 담기 되돌리기',
+            })
             update(next)
             setSuggesting(false)
           }}
         />
       )}
       {selected && (
-        <StockEditor
-          key={start + selected.name}
-          start={start}
-          item={selected}
-          close={() => setEditing('')}
-        />
+        <StockEditor key={start + selected.name} start={start} item={selected} close={() => setEditing('')} />
       )}
       {remove && book.meals[remove] && (
         <Dialog title="식단에서 빼기" close={() => setRemove('')}>
