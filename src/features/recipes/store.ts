@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { create } from 'zustand'
 import { blankBook, verifyBook, type Book } from './kitchen'
 
@@ -38,6 +39,14 @@ export const useKitchen = create<Kitchen>((set, get) => {
   }
   return { ...read(), update: (book) => write(book), restore: (book) => write(book, true) }
 })
+
+// A dialog previews the immutable book it opened with. A storage event
+// must invalidate that preview rather than replacing the user's draft.
+export function useBookSnapshot() {
+  const book = useKitchen((state) => state.book)
+  const [base] = useState(book)
+  return { base, stale: book !== base }
+}
 
 export function watchBook() {
   function sync(e: StorageEvent) {

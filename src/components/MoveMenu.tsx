@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { byId } from '@/features/recipes/catalog'
 import { monday, moveMeal, shift, validDay, weekOf, type Book, type Meal } from '@/features/recipes/kitchen'
-import { useKitchen } from '@/features/recipes/store'
+import { useBookSnapshot } from '@/features/recipes/store'
 import { shoppingChanges } from '@/features/recipes/weekPlan'
 import { Dialog } from './Dialog'
 import { ShoppingChanges } from './ShoppingChanges'
@@ -16,13 +16,11 @@ function label(meal: Meal) {
 }
 
 export function MoveMenu({ start, close, apply }: Props) {
-  const book = useKitchen((s) => s.book)
-  const [base] = useState(book)
+  const { base, stale } = useBookSnapshot()
   const week = weekOf(start)
   const days = week.filter((day) => base.meals[day])
   const [from, setFrom] = useState(days[0])
   const [to, setTo] = useState(() => week.find((day) => !base.meals[day] && day <= '2100-12-31') ?? '')
-  const stale = book !== base
   const valid = validDay(to) && to >= '1900-01-01' && to <= '2100-12-31'
   const next = valid ? moveMeal(base, from, to) : base
   const occupied = valid && base.meals[to]

@@ -1,18 +1,17 @@
 import { useState } from 'react'
 import { remaining, setStock, shortDate, stockCount, type Grocery } from '@/features/recipes/kitchen'
-import { useKitchen } from '@/features/recipes/store'
+import { useBookSnapshot, useKitchen } from '@/features/recipes/store'
 import { Dialog } from './Dialog'
 
 type Props = { start: string; item: Grocery; close: () => void }
 
 export function StockEditor({ start, item, close }: Props) {
-  const { book, update } = useKitchen()
-  const [initial] = useState(book)
+  const { base, stale } = useBookSnapshot()
+  const update = useKitchen((state) => state.update)
   const [values, setValues] = useState(() => item.parts.map((part) => part.stock))
   const [problem, setProblem] = useState('')
   const hasNumbers = item.parts.some((part) => part.count !== null)
   const invalid = values.some((input) => stockCount(input) === null)
-  const stale = book !== initial
 
   return (
     <Dialog title={item.name + ' 분량'} close={close}>
@@ -22,7 +21,7 @@ export function StockEditor({ start, item, close }: Props) {
           event.preventDefault()
           if (stale || invalid) return
           try {
-            update(setStock(book, start, item.name, values))
+            update(setStock(base, start, item.name, values))
             close()
           } catch (e) {
             setProblem(e instanceof Error ? e.message : '분량을 저장할 수 없어요.')

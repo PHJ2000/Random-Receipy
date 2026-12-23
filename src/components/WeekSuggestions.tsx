@@ -9,7 +9,7 @@ import {
   suggestMenus,
   type MenuSource,
 } from '@/features/recipes/weekPlan'
-import { useKitchen } from '@/features/recipes/store'
+import { useBookSnapshot } from '@/features/recipes/store'
 import { ShoppingChanges } from './ShoppingChanges'
 import { Dialog } from './Dialog'
 import { DishArt } from './DishArt'
@@ -21,8 +21,7 @@ type Props = {
 }
 
 export function WeekSuggestions({ start, close, apply }: Props) {
-  const book = useKitchen((s) => s.book)
-  const [base] = useState(book)
+  const { base, stale } = useBookSnapshot()
   const week = weekOf(start)
   const open = openDates(base, start)
   const [source, setSource] = useState<MenuSource>('cookrcp')
@@ -33,7 +32,6 @@ export function WeekSuggestions({ start, close, apply }: Props) {
   const pool = menuPool(base, start, source, minutes, pantry)
   const [dishes, setDishes] = useState(() => suggestMenus(days, pool))
   const { next, count, changes } = previewWeek(base, start, dishes, servings)
-  const stale = book !== base
   const filled = days.filter((day) => dishes[day])
   const spare = pool.length > count
 
