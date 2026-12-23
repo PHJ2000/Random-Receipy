@@ -16,6 +16,8 @@ import {
 import { useKitchen } from '@/features/recipes/store'
 import { DishArt } from './DishArt'
 import { Dialog } from './Dialog'
+import { WeekSuggestions } from './WeekSuggestions'
+import { openDates } from '@/features/recipes/weekPlan'
 import { StockEditor } from './StockEditor'
 type Props = {
   start: string
@@ -29,6 +31,8 @@ export function Planner({ start, jump, open, choose }: Props) {
   const [feedback, setFeedback] = useState<{ week: string; list: typeof book; text: string }>()
   const [editing, setEditing] = useState('')
   const [remove, setRemove] = useState('')
+  const [suggesting, setSuggesting] = useState(false)
+  const [undo, setUndo] = useState<{ before: typeof book; after: typeof book; count: number }>()
   const week = weekOf(start)
   const groceries = groceryList(book, start)
   const need = groceries.filter((i) => !i.have)
@@ -120,6 +124,26 @@ export function Planner({ start, jump, open, choose }: Props) {
               </div>
             )
           })}
+        </div>
+        <div className="suggestion-actions tools">
+          {undo?.after === book && (
+            <>
+              <span role="status">{undo.count}일의 식단을 담았어요.</span>
+              <button
+                onClick={() => {
+                  update(undo.before)
+                  setUndo(undefined)
+                }}
+              >
+                추천 담기 되돌리기
+              </button>
+            </>
+          )}
+          {openDates(book, start).length > 0 && (
+            <button className="apply-menu" onClick={() => setSuggesting(true)}>
+              빈 날 메뉴 추천
+            </button>
+          )}
         </div>
       </section>
       <div className="plan-grid">
@@ -216,6 +240,17 @@ export function Planner({ start, jump, open, choose }: Props) {
           {!book.pantry.length && <p className="hint">레시피에서 가진 재료를 체크해 주세요.</p>}
         </section>
       </div>
+      {suggesting && (
+        <WeekSuggestions
+          start={start}
+          close={() => setSuggesting(false)}
+          apply={(next, count) => {
+            setUndo({ before: book, after: next, count })
+            update(next)
+            setSuggesting(false)
+          }}
+        />
+      )}
       {selected && (
         <StockEditor
           key={start + selected.name}

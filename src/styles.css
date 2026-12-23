@@ -1566,3 +1566,187 @@ dialog::backdrop {
     break-inside: avoid;
   }
 }
+
+.suggestion-actions {
+  margin-top: 1rem;
+  justify-content: flex-end;
+}
+.tools button.apply-menu:not(:disabled) {
+  background: var(--green);
+  color: white;
+}
+.tools button.apply-menu:not(:disabled):hover {
+  background: #153e2c;
+}
+.suggestion-setup {
+  display: grid;
+  grid-template-columns: 1.15fr 1fr 0.8fr;
+  gap: 12px;
+}
+.suggestion-setup:has(label:nth-child(4)) {
+  grid-template-columns: 1.2fr 1.1fr 1fr 0.8fr;
+}
+.suggestion-setup label {
+  font-size: 0.88rem;
+  font-weight: 650;
+  min-width: 0;
+}
+.suggestion-setup select {
+  margin-top: 6px;
+  display: block;
+  width: 100%;
+  min-height: 42px;
+  color: var(--ink);
+  background: white;
+  border: 1px solid #a5b5ab;
+  padding-inline: 10px;
+  border-radius: 10px;
+}
+.suggestion-grid {
+  display: grid;
+  grid-template-columns: 1.25fr 1fr;
+  align-items: start;
+  gap: 24px;
+}
+.suggestion-grid section {
+  min-width: 0;
+}
+.suggestion-grid ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.suggestion-grid .tools {
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+.suggestion-days li {
+  display: grid;
+  grid-template-columns: 100px 46px minmax(0, 1fr) 40px;
+  gap: 8px;
+  align-items: center;
+  min-height: 56px;
+  border-bottom: 1px solid var(--line);
+  font-size: 0.91rem;
+}
+.suggestion-days .dish-art {
+  width: 44px;
+  height: 44px;
+}
+.suggestion-days label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  cursor: pointer;
+}
+.suggestion-days input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--green);
+}
+.suggestion-grid small {
+  display: block;
+  color: var(--muted);
+}
+.empty-slot {
+  grid-column: 2 / -1;
+}
+.suggestion-grocery {
+  border-radius: 16px;
+  background: var(--soft);
+  padding: 18px;
+}
+.suggestion-grocery h2 {
+  font-size: 1.08rem;
+}
+.suggestion-grocery h2 span {
+  color: var(--green);
+}
+.suggestion-grocery p {
+  font-size: 0.88rem;
+  margin-block: 6px;
+}
+.suggestion-grocery ul {
+  max-height: 340px;
+  overflow-y: auto;
+  padding-right: 8px;
+}
+.suggestion-grocery li {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.88rem;
+  padding-block: 8px;
+  border-top: 1px solid var(--line);
+}
+.suggestion-grocery b {
+  text-align: end;
+}
+.suggestion-grocery b span {
+  font-weight: 400;
+  color: var(--muted);
+}
+.suggestion-grocery small {
+  color: var(--accent);
+}
+.suggestion-end {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+.suggestion-end p {
+  flex: 1 1 240px;
+}
+.suggestion-end [role='alert'] {
+  color: var(--accent);
+}
+.suggestion-end .tools {
+  margin-left: auto;
+}
+@media (max-width: 780px) {
+  .menu-preview {
+    padding: 16px;
+    gap: 14px;
+  }
+  .suggestion-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+  .suggestion-grid .tools button {
+    font-size: 0.85rem;
+    padding: 6px 8px;
+  }
+  .suggestion-setup,
+  .suggestion-setup:has(label:nth-child(4)) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 0.8fr);
+    gap: 10px;
+  }
+  .suggestion-setup:not(:has(label:nth-child(4))) label:first-child {
+    grid-column: 1 / -1;
+  }
+  .suggestion-grocery ul {
+    max-height: 210px;
+  }
+}
+@media (max-width: 460px) {
+  .suggestion-days li {
+    grid-template-columns: 89px minmax(0, 1fr) 40px;
+    gap: 4px;
+    padding-block: 6px;
+  }
+  .suggestion-days label {
+    font-size: 0.82rem;
+  }
+  .suggestion-days .dish-art {
+    display: none;
+  }
+}
+@media print {
+  .suggestion-grocery ul {
+    max-height: none;
+  }
+}
