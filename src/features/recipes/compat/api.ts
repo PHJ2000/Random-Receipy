@@ -1,4 +1,4 @@
-import type { FilterResponse, MealDetailRaw, MealSummary, LookupResponse } from './types'
+import type { FilterResponse, MealSummary } from '../types'
 
 const BASE_URL = 'https://www.themealdb.com/api/json/v1/1'
 
@@ -6,18 +6,11 @@ const DEFAULT_HEADERS: HeadersInit = {
   Accept: 'application/json',
 }
 
-/**
- * Encode ingredient values individually while preserving comma separators required by the API.
- */
-function buildIngredientQuery(ingredients: string[]): string {
-  return ingredients.map((item) => encodeURIComponent(item)).join(',')
-}
-
 async function filterSingleIngredient(
   ingredient: string,
   signal?: AbortSignal,
 ): Promise<FilterResponse> {
-  const query = buildIngredientQuery([ingredient])
+  const query = encodeURIComponent(ingredient)
   return request<FilterResponse>(`${BASE_URL}/filter.php?i=${query}`, signal)
 }
 
@@ -69,10 +62,4 @@ export async function filterByIngredients(
   }
 
   return Array.from(intersected.values())
-}
-
-export async function lookupById(id: string, signal?: AbortSignal): Promise<MealDetailRaw | null> {
-  if (!id) return null
-  const data = await request<LookupResponse>(`${BASE_URL}/lookup.php?i=${id}`, signal)
-  return data.meals?.[0] ?? null
 }

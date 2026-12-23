@@ -19,10 +19,6 @@ export type MealDetailRaw = {
   [key: string]: string | null | undefined
 }
 
-export type LookupResponse = {
-  meals: MealDetailRaw[]
-}
-
 export type Ingredient = {
   name: string
   measure?: string
@@ -47,4 +43,16 @@ export type Recipe = {
   youtubeUrl?: string
   tip?: string
   nutrition?: NutritionInfo
+}
+
+export const categories = ['밥·면', '국·찌개', '반찬', '간식'] as const
+export type Category = (typeof categories)[number]
+export type Dish = Recipe & {
+  category: Category
+  minutes?: number
+  servings: number
+  origin: 'COOKRCP01 형식 예시' | '한그릇 키친' | 'COOKRCP01'
+  sourceNote?: string
+  servingNote?: string
+  art: string
 }

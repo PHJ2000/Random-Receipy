@@ -1,11 +1,9 @@
-import { buildDetailFromRecord } from './cookRcpRepository'
+import { buildDetailFromRecord, type CookRcpRecord } from './cookRcpRecord'
+import { categories, type Dish } from './types'
 import { toRecipe } from './utils'
 
 // This module also runs in Vite's Node process. Never pass the source envelope,
 // request URL, service key or external image URLs to the client.
-export const categories = ['밥·면', '국·찌개', '반찬', '간식'] as const
-type Category = (typeof categories)[number]
-
 function record(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
@@ -25,7 +23,7 @@ function integer(value: unknown, limit: number, label: string) {
   return value
 }
 
-export function prepareCookRcp(input: unknown, review: unknown) {
+export function prepareCookRcp(input: unknown, review: unknown): Dish[] {
   if (!record(input) || !record(input.COOKRCP01) || !Array.isArray(input.COOKRCP01.row))
     throw Error('COOKRCP01.row 배열이 필요합니다.')
   if (!record(review) || !Array.isArray(review.recipes) || !review.recipes.length)
@@ -55,7 +53,7 @@ export function prepareCookRcp(input: unknown, review: unknown) {
     const category = categories.find((c) => c === entry.category)
     if (!category) throw Error(seq + ' 분류를 확인하세요.')
 
-    const data: Record<string, string> & { RCP_SEQ: string; RCP_NM: string; RCP_PARTS_DTLS: string } = {
+    const data: CookRcpRecord = {
       RCP_SEQ: 'cookrcp-' + seq,
       RCP_NM: name,
       RCP_PARTS_DTLS: text(row.RCP_PARTS_DTLS, 10000, seq + ' 재료표'),
@@ -71,7 +69,7 @@ export function prepareCookRcp(input: unknown, review: unknown) {
     if (!recipe.ingredients.length || !recipe.instructions.length)
       throw Error(seq + ' 재료 또는 조리 단계가 없습니다.')
     return {
-      ...recipe, category: category as Category, origin: 'COOKRCP01' as const,
+      ...recipe, category, origin: 'COOKRCP01',
       minutes: entry.minutes == null ? undefined : integer(entry.minutes, 1440, seq + ' 조리 시간'),
       servings: integer(entry.servings, 8, seq + ' 기준 인원'),
       art: category === '국·찌개' ? 'stew' : category === '밥·면' ? 'rice' : 'veg',

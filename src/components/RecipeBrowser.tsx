@@ -1,6 +1,7 @@
 import { useMemo, useRef, type Dispatch } from 'react'
 import { ChevronDown, ChefHat, RotateCcw, SearchX, X } from 'lucide-react'
-import { categories, collections, type Collection, type Dish } from '@/features/recipes/catalog'
+import { collections, type Collection } from '@/features/recipes/catalog'
+import { categories, type Dish } from '@/features/recipes/types'
 import { pick } from '@/features/recipes/kitchen'
 import {
   findRecipes,

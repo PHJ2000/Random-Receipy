@@ -2,9 +2,9 @@
 
 ## 데이터 경로
 
-`src/features/recipes/cookRcpRepository.ts`는 내장 JSON의 재료와 최대 20개 조리 단계를 정리합니다. `utils.ts`가 도메인 타입으로 변환합니다. `catalog.ts`의 기본 목록과 키친 목록은 서로 분리됩니다. `byId`는 백업과 공유에 필요한 전체 ID를 유지합니다. 원본에 포함된 썸네일 URL 대신 `DishArt.tsx`의 로컬 SVG를 씁니다.
+`src/features/recipes/cookRcpRepository.ts`는 내장 JSON을 조회합니다. `cookRcpRecord.ts`는 내장 자료, 외부 파일, 이전 형식의 재료와 최대 20개 조리 단계를 해석합니다. 분류와 메뉴 타입은 `types.ts`에 정의합니다. `utils.ts`가 도메인 타입으로 변환합니다. `catalog.ts`의 기본 목록과 키친 목록은 서로 분리됩니다. `byId`는 백업과 공유에 필요한 전체 ID를 유지합니다. 원본에 포함된 썸네일 URL 대신 `DishArt.tsx`의 로컬 SVG를 씁니다.
 
-`api.ts`와 `koreanApi.ts`는 기존 연동 코드의 호환성 테스트를 위해 남겨 둡니다. 런타임에서 가져오지 않으며 테스트는 모의 응답을 사용합니다. 키를 프런트엔드나 `VITE_*` 환경 변수에 넣지 마세요.
+이전 연동과 모의 응답 테스트는 `src/features/recipes/compat/`에 있습니다. 한식 변환기는 재료명과 분량을 각각 `strIngredientN`과 `strMeasureN`에 저장하고 원문 조리 단계의 번호를 유지합니다. 호출처가 없던 단일 메뉴 조회 `lookupById`는 제거했습니다. 런타임에서 가져오지 않으며 테스트는 모의 응답을 사용합니다. 키를 프런트엔드나 `VITE_*` 환경 변수에 넣지 마세요.
 
 ## 검색과 식단
 

@@ -1,4 +1,5 @@
-import { allRecipes, byId, collections, ingredientNames, type Category, type Collection, type Dish } from './catalog'
+import { allRecipes, byId, collections, ingredientNames, type Collection } from './catalog'
+import type { Category, Dish } from './types'
 
 export type Meal = { id: string; servings: number }
 export type Book = {

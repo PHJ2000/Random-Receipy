@@ -1,4 +1,4 @@
-import type { Dish } from './catalog'
+import type { Dish } from './types'
 
 // 식품안전나라 COOKRCP01 공개 표본. 원문과 비교한 주 계량값만 사용한다.
 // 원본 응답과 사진은 포함하지 않는다. 조리 안내는 앱에서 새로 정리했다.

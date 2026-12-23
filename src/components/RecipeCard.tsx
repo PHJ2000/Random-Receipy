@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Bookmark, CalendarPlus, Check, Clock3, Copy, Dices, Minus, Plus, Printer, Users } from 'lucide-react'
-import type { Dish } from '@/features/recipes/catalog'
+import type { Dish } from '@/features/recipes/types'
 import { byId } from '@/features/recipes/catalog'
 import { dayKey, scaled, toggle, type Meal } from '@/features/recipes/kitchen'
 import { useKitchen } from '@/features/recipes/store'

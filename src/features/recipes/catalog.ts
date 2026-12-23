@@ -1,22 +1,10 @@
 import { getCookRcpDetailById, listCookRcpSummaries } from './cookRcpRepository'
 import { toRecipe } from './utils'
-import type { Recipe } from './types'
+import type { Category, Dish } from './types'
 
 import { verified } from './verified'
-import { categories } from './prepareCookRcp'
 
-export { categories }
 declare const __COOKRCP_DATA__: Dish[]
-export type Category = (typeof categories)[number]
-export type Dish = Recipe & {
-  category: Category
-  minutes?: number
-  servings: number
-  origin: 'COOKRCP01 형식 예시' | '한그릇 키친' | 'COOKRCP01'
-  sourceNote?: string
-  servingNote?: string
-  art: string
-}
 
 const samples: Record<string, [Category, number, string]> = {
   '100': ['밥·면', 35, 'bibim'],

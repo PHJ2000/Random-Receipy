@@ -6,8 +6,9 @@ import {
   toMealDetailFromKorean,
   toMealSummaryFromKorean,
 } from './koreanApi'
-import { toRecipe } from './utils'
-import type { FilterResponse, MealSummary } from './types'
+import { toRecipe } from '../utils'
+import { buildDetailFromRecord } from '../cookRcpRecord'
+import type { FilterResponse, MealSummary } from '../types'
 import type { KoreanRecipeRaw } from './koreanApi'
 
 const FILTER_ENDPOINT = 'https://www.themealdb.com/api/json/v1/1/filter.php?i='
@@ -198,19 +199,32 @@ describe('fetchKoreanRecipes', () => {
     })
     expect(detail.strSource).toBeNull()
     expect(detail.strTip).toBe('고추장은 기호에 따라 양을 조절하세요.')
-    expect(detail.strIngredient1).toBe('쌀 1컵')
-    expect(detail.strIngredient2).toBe('고사리 50g')
-    expect(detail.strIngredient3).toBe('고추장 2큰술')
-
+    expect(detail.strIngredient1).toBe('쌀')
+    expect(detail.strMeasure1).toBe('1컵')
     const recipe = toRecipe(detail)
-    expect(recipe.ingredients.map((item) => item.name)).toEqual([
-      '쌀 1컵',
-      '고사리 50g',
-      '고추장 2큰술',
+    expect(recipe.ingredients).toEqual([
+      { name: '쌀', measure: '1컵' },
+      { name: '고사리', measure: '50g' },
+      { name: '고추장', measure: '2큰술' },
     ])
     expect(recipe.instructions).toEqual(['1. 재료를 손질한다.', '2. 비빔밥을 완성한다.'])
     expect(recipe.sourceUrl).toBeUndefined()
     expect(recipe.tip).toBe('고추장은 기호에 따라 양을 조절하세요.')
+  })
+
+  it('shares names and quantities with the reviewed importer', () => {
+    const record = {
+      ...sampleRecipe,
+      RCP_PARTS_DTLS: '재료：두부 100g·당근 20g\n양념: 물 2.5 ml(1/2작은술); 소금 약간',
+    }
+    const expected = [
+      { name: '두부', measure: '100g' }, { name: '당근', measure: '20g' },
+      { name: '물', measure: '2.5ml' }, { name: '소금', measure: '약간' },
+    ]
+    for (const convert of [buildDetailFromRecord, toMealDetailFromKorean]) {
+      expect(toRecipe(convert(record)).ingredients).toEqual(expected)
+    }
+    expect(toRecipe(toMealDetailFromKorean({ ...record, RCP_PARTS_DTLS: null })).ingredients).toEqual([])
   })
 
   it('treats nutrition tips that are URLs as source links', () => {

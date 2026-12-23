@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { ArrowLeft, ArrowRight, CalendarDays, Copy, Plus, Printer, ShoppingBag, Trash2 } from 'lucide-react'
-import { byId, type Dish } from '@/features/recipes/catalog'
+import { byId } from '@/features/recipes/catalog'
+import type { Dish } from '@/features/recipes/types'
 import {
   dayKey,
   groceryList,

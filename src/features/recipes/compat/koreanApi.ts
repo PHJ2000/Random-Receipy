@@ -1,33 +1,13 @@
-import type { MealDetailRaw, MealSummary } from './types'
+import type { MealDetailRaw } from '../types'
+import { buildDetailFromRecord, recipeIncludesAllIngredients, uniqueIngredients, type CookRcpRecord } from '../cookRcpRecord'
+
+export { buildSummary as toMealSummaryFromKorean } from '../cookRcpRecord'
+export type KoreanRecipeRaw = CookRcpRecord
 
 const BASE_URL = 'https://apis.data.go.kr/1390804/AgriFood/FdFood/getKoreanRecipe01'
 
 const DEFAULT_HEADERS: HeadersInit = {
   Accept: 'application/json',
-}
-
-const MANUAL_KEYS = Array.from({ length: 20 }, (_, index) =>
-  `MANUAL${String(index + 1).padStart(2, '0')}`,
-)
-
-function normalizeIngredientList(ingredients: string[]): string[] {
-  return Array.from(
-    new Set(
-      ingredients
-        .map((item) => item.trim())
-        .filter(Boolean),
-    ),
-  )
-}
-
-export type KoreanRecipeRaw = {
-  RCP_SEQ: string
-  RCP_NM: string
-  RCP_PARTS_DTLS?: string | null
-  ATT_FILE_NO_MAIN?: string | null
-  ATT_FILE_NO_MK?: string | null
-  RCP_NA_TIP?: string | null
-  [key: string]: string | null | undefined
 }
 
 export type FetchKoreanRecipesParams = {
@@ -109,32 +89,6 @@ export async function fetchKoreanRecipes({ signal, ...params }: FetchKoreanRecip
   return extractRecipes(data)
 }
 
-function parseParts(parts: string | null | undefined): string[] {
-  if (!parts) return []
-
-  return parts
-    .split(/\r?\n+/)
-    .map((line) => line.split(':').slice(1).join(':').trim() || line.trim())
-    .flatMap((line) => line.split(/[;,]/))
-    .map((item) => item.trim())
-    .filter(Boolean)
-}
-
-function mergeManuals(recipe: KoreanRecipeRaw): string {
-  return MANUAL_KEYS.map((key) => recipe[key])
-    .map((value) => (typeof value === 'string' ? value.trim() : ''))
-    .filter(Boolean)
-    .join('\n')
-}
-
-export function toMealSummaryFromKorean(recipe: KoreanRecipeRaw): MealSummary {
-  return {
-    idMeal: recipe.RCP_SEQ,
-    strMeal: recipe.RCP_NM,
-    strMealThumb: recipe.ATT_FILE_NO_MAIN || recipe.ATT_FILE_NO_MK || '',
-  }
-}
-
 function extractSourceAndTip(value: string | null | undefined): {
   source: string | null
   tip: string | null
@@ -160,37 +114,12 @@ function extractSourceAndTip(value: string | null | undefined): {
   return { source: null, tip: trimmed }
 }
 
-function recipeIncludesAllIngredients(recipe: KoreanRecipeRaw, ingredients: string[]): boolean {
-  if (ingredients.length === 0) return true
-
-  const normalizedParts = parseParts(recipe.RCP_PARTS_DTLS).map((part) => part.toLowerCase())
-  return ingredients.every((ingredient) =>
-    normalizedParts.some((part) => part.includes(ingredient.toLowerCase())),
-  )
-}
-
 export function toMealDetailFromKorean(recipe: KoreanRecipeRaw): MealDetailRaw {
   const { source, tip } = extractSourceAndTip(recipe.RCP_NA_TIP)
-  const detail: MealDetailRaw = {
-    idMeal: recipe.RCP_SEQ,
-    strMeal: recipe.RCP_NM,
-    strMealThumb: recipe.ATT_FILE_NO_MAIN || recipe.ATT_FILE_NO_MK || '',
-    strInstructions: mergeManuals(recipe),
-    strSource: source,
-    strYoutube: null,
-  }
-
-  if (tip) {
-    detail.strTip = tip
-  }
-
-  const ingredients = parseParts(recipe.RCP_PARTS_DTLS)
-  ingredients.forEach((value, index) => {
-    const key = index + 1
-    detail[`strIngredient${key}`] = value
-    detail[`strMeasure${key}`] = ''
-  })
-
+  const detail = buildDetailFromRecord(recipe, { keepStepNumbers: true })
+  detail.strSource = source
+  if (tip) detail.strTip = tip
+  else delete detail.strTip
   return detail
 }
 
@@ -203,13 +132,13 @@ export async function fetchKoreanRecipesByIngredients({
   ingredients: string[]
   signal?: AbortSignal
 }): Promise<KoreanRecipeRaw[]> {
-  const uniqueIngredients = normalizeIngredientList(ingredients)
-  if (uniqueIngredients.length === 0) {
+  const terms = uniqueIngredients(ingredients)
+  if (terms.length === 0) {
     return []
   }
 
   const lists = await Promise.all(
-    uniqueIngredients.map((ingredient) =>
+    terms.map((ingredient) =>
       fetchKoreanRecipes({
         serviceKey,
         RCP_PARTS_DTLS: ingredient,
@@ -241,7 +170,7 @@ export async function fetchKoreanRecipesByIngredients({
 
   return Array.from(recipeMap.values()).filter(
     (recipe) =>
-      counts.get(recipe.RCP_SEQ) === uniqueIngredients.length &&
-      recipeIncludesAllIngredients(recipe, uniqueIngredients),
+      counts.get(recipe.RCP_SEQ) === terms.length &&
+      recipeIncludesAllIngredients(recipe, terms),
   )
 }

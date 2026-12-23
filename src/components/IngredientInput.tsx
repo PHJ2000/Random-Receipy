@@ -1,3 +1,4 @@
+import type { Dish } from '@/features/recipes/types'
 import { useMemo } from 'react'
 import { suggestedIngredients } from '@/features/recipes/search'
 import { Dices, Plus, Search, X } from 'lucide-react'
@@ -5,7 +6,7 @@ import { parseIngredients } from '@/features/recipes/kitchen'
 import { Feast } from './DishArt'
 
 type Props = {
-  dishes: import('@/features/recipes/catalog').Dish[]
+  dishes: Dish[]
   value: string
   onChange: (input: string) => void
   onSearch: (input: string) => void

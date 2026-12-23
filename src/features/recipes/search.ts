@@ -1,4 +1,5 @@
-import { categories, collections, type Category, type Collection, type Dish } from './catalog'
+import { collections, type Collection } from './catalog'
+import { categories, type Category, type Dish } from './types'
 import { filterRecipes, parseIngredients } from './kitchen'
 
 export const pageSize = 24
