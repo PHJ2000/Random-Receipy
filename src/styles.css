@@ -1474,3 +1474,95 @@ dialog::backdrop {
     font-size: 9pt;
   }
 }
+
+.grocery-item {
+  display: flex;
+  align-items: center;
+  border-bottom: 1px solid var(--line);
+  gap: 8px;
+  min-width: 0;
+}
+.groceries .grocery-item label {
+  flex: 1;
+  min-width: 0;
+  border-bottom: 0;
+}
+.grocery-item button {
+  max-width: 58%;
+  min-height: 40px;
+  text-align: right;
+  font-weight: 600;
+  font-size: 0.92rem;
+  color: var(--green);
+  background: none;
+  padding: 5px 3px;
+  display: grid;
+  justify-items: end;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  text-decoration-color: #82ab90;
+}
+.grocery-item small {
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+.weekly-stock {
+  margin-top: 22px;
+}
+.weekly-stock h3 {
+  font-size: 0.98rem;
+}
+.stock-editor ul {
+  margin-top: 12px;
+  padding: 0;
+}
+.stock-editor li,
+.stock-editor label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.stock-editor li {
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+  color: var(--muted);
+}
+.stock-editor input {
+  width: min(100%, 190px);
+  min-width: 0;
+  padding: 10px 14px;
+  border: 1px solid #8d9a92;
+  border-radius: 10px;
+}
+.stock-editor output {
+  background: var(--soft);
+  padding: 14px;
+  font-weight: 680;
+  border-radius: 12px;
+}
+.stock-editor [role='alert'] {
+  color: var(--accent);
+}
+.stock-editor .tools {
+  justify-content: flex-end;
+}
+.stock-editor .tools button[type='submit']:not(:disabled) {
+  background: var(--green);
+  color: white;
+}
+@media print {
+  .grocery-item button {
+    display: block;
+    text-decoration: none;
+  }
+  .grocery-item small,
+  .stock-help,
+  .weekly-stock {
+    display: none;
+  }
+  .grocery-item {
+    break-inside: avoid;
+  }
+}

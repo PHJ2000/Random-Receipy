@@ -72,6 +72,8 @@ export function Backup({ close }: { close: () => void }) {
             <p>
               찜 {candidate.favorites.length}개 · 식단 {Object.keys(candidate.meals).length}일 · 보유 재료{' '}
               {candidate.pantry.length}개
+              {Object.keys(candidate.stock ?? {}).length > 0 &&
+                ` · 주간 보유량 ${Object.keys(candidate.stock ?? {}).length}주`}
             </p>
             <p>현재 보관함의 내용이 바뀝니다. 교체한 뒤에는 되돌릴 수 없어요.</p>
             <div className="tools">

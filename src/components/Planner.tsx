@@ -16,6 +16,7 @@ import {
 import { useKitchen } from '@/features/recipes/store'
 import { DishArt } from './DishArt'
 import { Dialog } from './Dialog'
+import { StockEditor } from './StockEditor'
 type Props = {
   start: string
   jump: (day: string) => void
@@ -25,25 +26,28 @@ type Props = {
 
 export function Planner({ start, jump, open, choose }: Props) {
   const { book, update } = useKitchen()
-  const [feedback, setFeedback] = useState('')
+  const [feedback, setFeedback] = useState<{ week: string; list: typeof book; text: string }>()
+  const [editing, setEditing] = useState('')
   const [remove, setRemove] = useState('')
   const week = weekOf(start)
   const groceries = groceryList(book, start)
   const need = groceries.filter((i) => !i.have)
+  const covered = groceries.filter((i) => !i.quantity && !book.pantry.includes(i.name))
+  const selected = groceries.find((i) => i.name === editing)
   const complete = need.filter((i) => i.done)
   const weekTitle = shortDate(start) + ' – ' + shortDate(week[6])
   function check(id: string) {
     const checked = { ...book.checked, [start]: toggle(book.checked[start] || [], id) }
     update({ ...book, checked })
-    setFeedback('')
+    setFeedback(undefined)
   }
   async function copy() {
     const plain = [weekTitle + ' 장보기', ...need.filter((i) => !i.done).map((i) => '□ ' + i.id)].join('\n')
     try {
       await navigator.clipboard.writeText(plain)
-      setFeedback('남은 재료 목록을 복사했어요.')
+      setFeedback({ week: start, list: book, text: '남은 재료 목록을 복사했어요.' })
     } catch {
-      setFeedback(plain)
+      setFeedback({ week: start, list: book, text: plain })
     }
   }
   return (
@@ -139,9 +143,14 @@ export function Planner({ start, jump, open, choose }: Props) {
               </button>
             </div>
           </div>
-          {feedback && (
+          {groceries.length > 0 && (
+            <p className="hint stock-help">
+              분량을 누르면 메뉴별로 필요한 양을 보고 이번 주 보유량을 뺄 수 있어요.
+            </p>
+          )}
+          {feedback?.week === start && feedback.list === book && (
             <p className="notice" role="status">
-              {feedback}
+              {feedback.text}
             </p>
           )}
           {!groceries.length ? (
@@ -155,13 +164,38 @@ export function Planner({ start, jump, open, choose }: Props) {
           )}
           <div className="groceries">
             {need.map((i) => (
-              <label key={i.id}>
-                <input type="checkbox" checked={i.done} onChange={() => check(i.id)} />
-                <span>{i.name}</span>
-                <b>{i.quantity}</b>
-              </label>
+              <div key={i.name} className="grocery-item">
+                <label>
+                  <input type="checkbox" checked={i.done} onChange={() => check(i.id)} />
+                  <span>{i.name}</span>
+                </label>
+                <button
+                  type="button"
+                  aria-label={i.name + ' 분량 맞추기'}
+                  onClick={() => setEditing(i.name)}
+                >
+                  {i.parts.some((p) => p.stock) && <small>보유량 반영</small>}
+                  {i.quantity}
+                </button>
+              </div>
             ))}
           </div>
+          {covered.length > 0 && (
+            <div className="weekly-stock">
+              <h3>이번 주에 충분한 재료</h3>
+              <div className="pills">
+                {covered.map((i) => (
+                  <button
+                    key={i.name}
+                    aria-label={i.name + ' 분량 맞추기'}
+                    onClick={() => setEditing(i.name)}
+                  >
+                    {i.name} · {i.total} 필요
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
         </section>
         <section className="pantry">
           <h2>
@@ -182,6 +216,14 @@ export function Planner({ start, jump, open, choose }: Props) {
           {!book.pantry.length && <p className="hint">레시피에서 가진 재료를 체크해 주세요.</p>}
         </section>
       </div>
+      {selected && (
+        <StockEditor
+          key={start + selected.name}
+          start={start}
+          item={selected}
+          close={() => setEditing('')}
+        />
+      )}
       {remove && book.meals[remove] && (
         <Dialog title="식단에서 빼기" close={() => setRemove('')}>
           <div className="dialog-copy">
