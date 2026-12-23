@@ -92,4 +92,4 @@ ENGINE=webkit npm run test:e2e
 
 `portable` 폴더에서 `sha256sum -c SHA256SUMS.txt`를 실행합니다. macOS에서는 `shasum -a 256 -c SHA256SUMS.txt`를 사용할 수 있습니다. Windows PowerShell에서는 `Get-FileHash .\hangeureut.html -Algorithm SHA256`의 결과를 대조하세요.
 
-소스를 바꿨다면 위의 개발 환경을 준비한 뒤 저장소 루트에서 `npm run build`로 다시 만드세요. 새 `dist/hangeureut.html`을 점검한 다음 배포용 파일과 체크섬을 함께 갱신합니다.
+소스를 바꿨다면 위의 개발 환경에서 `npm run portable:check`를 실행하세요. 기본 설정으로 빌드한 HTML과 `portable` 폴더의 HTML, 체크섬이 일치해야 통과합니다. 공개용 기본판을 갱신하려면 `npm run portable:update`를 실행하고, `portable/hangeureut.html`을 브라우저에서 확인한 뒤 두 파일을 함께 커밋하세요. 두 명령 모두 기본판을 새로 빌드하므로 별도 데이터로 만든 `dist` 결과물이 필요하면 먼저 다른 곳에 복사하세요.

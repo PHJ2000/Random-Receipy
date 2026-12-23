@@ -6,6 +6,8 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build && node scripts/portable.mjs",
+    "portable:check": "npm run build && node scripts/release.mjs --check",
+    "portable:update": "npm run build && node scripts/release.mjs --update",
     "build:cookrcp": "tsc -b && vite build --mode cookrcp && node scripts/portable.mjs",
     "lint": "eslint .",
     "test": "vitest run",
